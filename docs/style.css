@@ -90,3 +90,9 @@ nav a.gh:hover{background:#ffe27a;color:var(--ink)}nav a.gh .ghicon{display:bloc
 .video a.yt:hover .play,.video a.yt:focus .play{transform:scale(1.08)}
 .video figcaption{font-size:15px;color:#aab0d8;margin-top:10px}.video figcaption b{color:#fff;font-size:17px}
 .video .when{margin-left:10px;font-size:13px;color:#9aa0c8;white-space:nowrap}
+
+/* download page */
+.callout{border:1px solid var(--lamp);border-left-width:5px;border-radius:8px;padding:12px 16px;margin:0 0 20px;background:var(--deep)}
+.cards.dl .card{display:flex;flex-direction:column}.cards.dl .card p{margin:0 0 10px}.cards.dl .card .meta{margin-top:auto}.cards.dl .meta{opacity:.8;font-size:14px}
+.hash{font-size:13px}.hash code{display:block;overflow-wrap:anywhere;margin-top:4px}
+ol.steps{padding-left:22px}ol.steps li{margin:0 0 14px}ol.steps pre{margin:8px 0 0}
