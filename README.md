@@ -35,7 +35,7 @@
 
 NitroOS builds on ReactOS and adds what you need to use it every day: current 64-bit and 32-bit programs side by side, .NET Framework 4.8, PowerShell 7, NTFS as the default file system, a firewall that is switched on and IPv6 networking.
 
-**Latest release: `2026.12-1` (RELEASE-DATE)**, based on ReactOS commit [`a3772c9df2a`](https://github.com/reactos/reactos/commit/a3772c9df2a1a6f486cf957721956b18ebb19776) (24 November 2026), with 504 changes since 2026.11-2. Unless a section says otherwise, everything on this page refers to that release.
+**Latest release: `2026.12-1` (6 December 2026)**, based on ReactOS commit [`a3772c9df2a`](https://github.com/reactos/reactos/commit/a3772c9df2a1a6f486cf957721956b18ebb19776) (24 November 2026), with 504 changes since 2026.11-2. Unless a section says otherwise, everything on this page refers to that release.
 
 This repository (`nitroos-org/releases`, formerly "reactos-nitro") publishes the NitroOS releases: the installation ISOs, the source code of each release, the changelog and the benchmarks. Development happens in [nitroos-org/reactos](https://github.com/nitroos-org/reactos).
 

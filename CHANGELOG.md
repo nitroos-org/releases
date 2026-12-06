@@ -4,7 +4,7 @@ NitroOS (reactos-nitro) is an open-source, Windows-compatible operating system b
 
 ## NitroOS 2026.12-1
 
-Tagged `nitro-2026.12-1` (RELEASE-DATE) at fork main [`b87efe73d7a`](https://github.com/nitroos-org/reactos/commit/b87efe73d7a7cf0ab79291c2eb4f335d887bcf21). 504 changes since 2026.11-2. The headline is real sessions: the interactive user now runs in session 1 and services in session 0. The SMB client is always available, IPv6 is a first-class protocol that is on by default, registry key permissions are enforced, and on 64-bit every top-level window draws into a surface of its own. NitroOS follows ReactOS weekly; this release includes three synchronisations.
+Tagged `nitro-2026.12-1` (2026-12-06) at fork main [`b87efe73d7a`](https://github.com/nitroos-org/reactos/commit/b87efe73d7a7cf0ab79291c2eb4f335d887bcf21). 504 changes since 2026.11-2. The headline is real sessions: the interactive user now runs in session 1 and services in session 0. The SMB client is always available, IPv6 is a first-class protocol that is on by default, registry key permissions are enforced, and on 64-bit every top-level window draws into a surface of its own. NitroOS follows ReactOS weekly; this release includes three synchronisations.
 
 | Item | Value |
 |---|---|
