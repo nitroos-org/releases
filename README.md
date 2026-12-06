@@ -164,11 +164,14 @@ Release `2026.12-1` comes in two versions: 64-bit (which also runs 32-bit progra
 | [reactos-nitro-2026.12-1-i386-Release.iso](https://repo.nitroos.org/releases/nitro-2026.12-1/reactos-nitro-2026.12-1-i386-Release.iso) | 501,219,328 bytes | `d11d8bf5996f75c21e40cfcea251de6e5e838ec5342544c844f97ecb759c016d` |
 | [SHA256SUMS](https://repo.nitroos.org/releases/nitro-2026.12-1/SHA256SUMS) | | |
 
-Ready-made virtual disk images (qcow2 for BIOS and UEFI, VHDX, VDI and OVA) are listed here:
+Ready-made virtual disk images of the 64-bit system (4 GiB disk that grows at the first start; each copy asks for a computer name and an Administrator password and gets its own identity). Check them against [SHA256SUMS](https://repo.nitroos.org/releases/nitro-2026.12-1/images/SHA256SUMS). There is no VHDX for Hyper-V in this release; install from the ISO there.
 
 | Image | Size | SHA-256 |
 |---|---|---|
-| HYPERVISOR-IMAGES-TABLE | the coordinator fills the rows from the manifest fragment | |
+| [nitroos-2026.12-1-amd64-bios.qcow2](https://repo.nitroos.org/releases/nitro-2026.12-1/images/nitroos-2026.12-1-amd64-bios.qcow2): QEMU/KVM and Proxmox VE, BIOS (SeaBIOS) | 366,215,168 bytes | `6c95eeb1062220dc3611600c230a27129fdaaf96a88df140acc2a7dfa86e1000` |
+| [nitroos-2026.12-1-amd64-uefi.qcow2](https://repo.nitroos.org/releases/nitro-2026.12-1/images/nitroos-2026.12-1-amd64-uefi.qcow2): QEMU/KVM and Proxmox VE, UEFI (OVMF; on Proxmox create the EFI disk without pre-enrolled keys) | 366,346,240 bytes | `77509e1ebc80576951f8dc9e5a64d3244fda064b1e36eed0b1a31fb6273c7232` |
+| [nitroos-2026.12-1-amd64-bios.vdi](https://repo.nitroos.org/releases/nitro-2026.12-1/images/nitroos-2026.12-1-amd64-bios.vdi): VirtualBox disk (Windows 10 64-bit type, PIIX3 chipset, SATA, EFI off) | 867,189,248 bytes | `edd6320e421e4c49f34a1c47e71caddba32247116751c5f9d4516c9497898ad0` |
+| [nitroos-2026.12-1-amd64-bios.ova](https://repo.nitroos.org/releases/nitro-2026.12-1/images/nitroos-2026.12-1-amd64-bios.ova): VirtualBox appliance (File > Import Appliance with the defaults) | 356,618,240 bytes | `1ef7da065b9c42a173d63b951c82d637f2a29739e3b2ae0094fb33efd8e0e83f` |
 
 The source code and a single patch against the ReactOS base are attached to the [GitHub release](https://github.com/nitroos-org/releases/releases/tag/nitro-2026.12-1) (`reactos-nitro-2026.12-1-src.tar.gz`, `nitro-2026.12-1-over-a3772c9df2a.cumulative.patch`, `SHA256SUMS`). Older releases: [`repo.nitroos.org/releases/`](https://repo.nitroos.org/releases/).
 

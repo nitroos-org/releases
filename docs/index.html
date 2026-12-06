@@ -155,7 +155,11 @@
 <h3 class="galh" id="images">Ready-made virtual disk images</h3>
 <p>Installed systems for hypervisors, so you can skip Setup. Check each file against its SHA-256.</p>
 <div class="tablewrap"><table><tr><th>Image</th><th>For</th><th>Size</th><th>SHA-256</th></tr>
-<tr><td>HYPERVISOR-IMAGES-TABLE</td><td colspan="3">The coordinator fills the rows (qcow2 for BIOS and UEFI, VHDX, VDI, OVA) from the manifest fragment.</td></tr></table></div>
+<tr><td><a href="https://repo.nitroos.org/releases/nitro-2026.12-1/images/nitroos-2026.12-1-amd64-bios.qcow2">nitroos-2026.12-1-amd64-bios.qcow2</a></td><td>QEMU/KVM and Proxmox VE, BIOS</td><td>366,215,168 bytes (349 MiB)</td><td><code>6c95eeb1062220dc3611600c230a27129fdaaf96a88df140acc2a7dfa86e1000</code></td></tr>
+<tr><td><a href="https://repo.nitroos.org/releases/nitro-2026.12-1/images/nitroos-2026.12-1-amd64-uefi.qcow2">nitroos-2026.12-1-amd64-uefi.qcow2</a></td><td>QEMU/KVM and Proxmox VE, UEFI (on Proxmox create the EFI disk without pre-enrolled keys)</td><td>366,346,240 bytes (349 MiB)</td><td><code>77509e1ebc80576951f8dc9e5a64d3244fda064b1e36eed0b1a31fb6273c7232</code></td></tr>
+<tr><td><a href="https://repo.nitroos.org/releases/nitro-2026.12-1/images/nitroos-2026.12-1-amd64-bios.vdi">nitroos-2026.12-1-amd64-bios.vdi</a></td><td>VirtualBox disk (Windows 10 64-bit type, PIIX3 chipset, SATA, EFI off)</td><td>867,189,248 bytes (827 MiB)</td><td><code>edd6320e421e4c49f34a1c47e71caddba32247116751c5f9d4516c9497898ad0</code></td></tr>
+<tr><td><a href="https://repo.nitroos.org/releases/nitro-2026.12-1/images/nitroos-2026.12-1-amd64-bios.ova">nitroos-2026.12-1-amd64-bios.ova</a></td><td>VirtualBox appliance (Import Appliance with the defaults)</td><td>356,618,240 bytes (340 MiB)</td><td><code>1ef7da065b9c42a173d63b951c82d637f2a29739e3b2ae0094fb33efd8e0e83f</code></td></tr></table></div>
+<p>64-bit system on a 4 GiB disk that grows into a larger disk at the first start. Every copy asks for a computer name and an Administrator password at its first start and gets its own identity. There is no VHDX for Hyper-V in this release: install from the ISO there.</p>
 <p class="sub">Source code, the complete patch against ReactOS and the changelog are on the <a href="https://github.com/nitroos-org/releases/releases/tag/nitro-2026.12-1">GitHub release</a>.</p>
 </div></section>
 <section id="need"><div class="wrap"><h2>What you need</h2>
