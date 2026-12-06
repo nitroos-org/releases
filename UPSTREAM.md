@@ -4,13 +4,13 @@ reactos-nitro tracks ReactOS master and merges it regularly. We keep our changes
 
 This is written in good faith from the public ReactOS commit history; it is our reading, not a statement from the ReactOS project.
 
-**Last synced with ReactOS master:** [`8fe3cee0560`](https://github.com/reactos/reactos/commit/8fe3cee05606aecd9442674e40038649f048d10d) (2026-11-10, weekly sync #5; 96 upstream commits since `e46f4bb1a1e`). `nitro-2026.11-2` is built on this commit; its cumulative patch applies to it unchanged.
+**Last synced with ReactOS master:** [`a3772c9df2a`](https://github.com/reactos/reactos/commit/a3772c9df2a1a6f486cf957721956b18ebb19776) (2026-11-24, the third synchronisation since 2026.11-2; 56 upstream commits since `8fe3cee0560`). `nitro-2026.12-1` is built on this commit; its cumulative patch applies to it unchanged.
 
 ## What upstream is actively working on that overlaps with us
 
 - **NTFS write and install.** Upstream has added experimental NTFS write and NTFS install support to its own `ntfs` driver (e.g. [#9316](https://github.com/reactos/reactos/pull/9316), [#9319](https://github.com/reactos/reactos/pull/9319), [#9700](https://github.com/reactos/reactos/pull/9700)) and is still improving it.
 - **SMP / APIC.** Ongoing HAL work (for example x2APIC support).
-- **USB3.** Upstream's new USB3 stack (xHCI/UCX, [#9623](https://github.com/reactos/reactos/pull/9623)) arrived with sync #5. Its files are on the NitroOS CD, but NitroOS does not enable it by default yet, because with an xHCI controller in our test virtual machines it stops the system with error 0xCA. We will enable it when it works there.
+- **USB3.** Upstream's new USB3 stack (xHCI/UCX, [#9623](https://github.com/reactos/reactos/pull/9623)) arrived with sync #5. NitroOS enables it from 2026.12-1: USB keyboards work in Setup and on xHCI controllers in our test virtual machines (not tested on real hardware).
 - **MMC.** A new Microsoft Management Console implementation is in progress.
 - **Shell.** Continuing shell work (for example IShellItem2, [#9692](https://github.com/reactos/reactos/pull/9692)).
 
