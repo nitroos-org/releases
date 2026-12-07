@@ -96,3 +96,10 @@ nav a.gh:hover{background:#ffe27a;color:var(--ink)}nav a.gh .ghicon{display:bloc
 .cards.dl .card{display:flex;flex-direction:column}.cards.dl .card p{margin:0 0 10px}.cards.dl .card .meta{margin-top:auto}.cards.dl .meta{opacity:.8;font-size:14px}
 .hash{font-size:13px}.hash code{display:block;overflow-wrap:anywhere;margin-top:4px}
 ol.steps{padding-left:22px}ol.steps li{margin:0 0 14px}ol.steps pre{margin:8px 0 0}
+
+.btn.big{padding:15px 34px;font-size:19px;border-radius:10px;box-shadow:0 8px 28px rgba(255,122,24,.28)}
+.hero p.cta-note{margin:10px auto 0;font-size:15px;color:#9aa0c8}
+nav a.try{padding:5px 11px;margin-left:0;border-radius:8px;background:linear-gradient(135deg,var(--lamp),var(--glow));color:var(--ink);font-weight:600}
+nav a.try:hover{color:var(--ink);filter:brightness(1.08)}
+@media(min-width:861px){header.top nav a.try+a::before{content:none}}
+@media(max-width:860px){header.top nav a.try{background:none;color:var(--glow);padding:11px 4px;border-radius:0}}
