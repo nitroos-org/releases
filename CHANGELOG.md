@@ -2,6 +2,861 @@
 
 NitroOS (reactos-nitro) is an open-source, Windows-compatible operating system based on ReactOS, with our own enhancements. It is not affiliated with the ReactOS project. Newest entry first. All times UTC.
 
+## NitroOS 2026.12-2
+
+Tagged `nitro-2026.12-2` (RELEASE-DATE) at fork main [`e8e1a6d0162`](https://github.com/nitroos-org/reactos/commit/e8e1a6d01621c9f81cae38808222a70684df5d89). 555 changes listed since 2026.12-1. The headline is NTFS that survives a power loss: the order of the writes to the file table, the log file and the shutdown were reworked, and Windows can read a cleanly closed NitroOS volume. App packages (.msix and .appx) can be installed, the console follows its window and behaves like the one of Windows 10, UEFI computers get more of the setup right, and a read-only ReFS driver is available as a beta. NitroOS follows ReactOS weekly; this release includes one synchronisation.
+
+| Item | Value |
+|---|---|
+| Release tag | `nitro-2026.12-2` → [`e8e1a6d0162`](https://github.com/nitroos-org/reactos/commit/e8e1a6d01621c9f81cae38808222a70684df5d89) |
+| ReactOS base | upstream [`9425bc51790`](https://github.com/reactos/reactos/commit/9425bc517909906e8299c99653e2558c618a48bd) "[SNDVOL32] Add an horizontal scrollbar in low-res situations (#9313)" (2026-12-05; one synchronisation since 2026.12-1, 25 upstream commits since `a3772c9df2a`) |
+| Patch | [[PATCH-DESCRIPTION: the coordinator fills it from the built patch: what it is applied over, number of binary files]]; the applied tree `8c1f37775f9b` is byte-identical to the tag |
+| Artifacts | amd64-wow64 ISO, i386 ISO and virtual disk images on repo.nitroos.org; source tarball, cumulative patch, SHA256SUMS |
+
+| Artifact | Size | sha256 |
+|---|---|---|
+| reactos-nitro-2026.12-2-amd64-wow64-Release.iso | 844103680 | `44bc2953cda7255376d2151613aa3b3d96be860dd8f5e5268f752093bc1bf722` |
+| reactos-nitro-2026.12-2-i386-Release.iso | 507510784 | `ccb33a88b2a7801a3f55f8c67e266f13cb3c366ae0706a2f8a3aebbdfca80cc2` |
+| [[SOURCE-TARBALL-ROW: file name, size, sha256 (not built yet)]] | | |
+| [[CUMULATIVE-PATCH-ROW: file name, size, sha256 (not built yet)]] | | |
+| [[HYPERVISOR-IMAGES-ROWS: the rows for the qcow2 (BIOS and UEFI), VDI and OVA images in the form of the 2026.12-1 rows, links https://repo.nitroos.org/releases/nitro-2026.12-2/images/<file>, from the manifest (not built yet)]] | | |
+
+### Highlights
+555 changes listed (see Bug fixes). The main tracks:
+
+- **NTFS after a power loss:** the first records of the file table and their mirror copy are written in a fixed order and made equal at mount, so a volume no longer stays read-only after a power cut; the file table grows in a safe order; the root folder splits its index by copy; clean restart pages are written at a clean close so that Windows mounts a cleanly closed volume, also read-only; shutdown waits until the volume writes are complete. Volumes with small clusters run with the journal. Details in "What NitroOS adds". After a power loss start NitroOS on the drive first: see Limitations.
+- **NTFS on a full volume and on large folders:** deleting and creating files keeps working on a full volume, the volume check finds and repairs more kinds of damage, a second listing of a very large folder no longer reads every file record again, and many small files are created with fewer device reads.
+- **Disks with 4 KiB sectors:** Setup installs onto them on BIOS and UEFI computers, and NTFS volumes on them are formatted and mounted read-write.
+- **App packages:** .msix, .appx and their bundles can be installed. Signatures are checked, a deployment service stages and registers the package, and Start menu entries, execution aliases and URL protocols are created. Programs and Features lists and removes the packages of the current user; `shell:AppsFolder` lists them.
+- **[[APP-NAME]] desktop app:** [[CONDITIONAL-APP: owed rows on the candidate and the owner's naming decision]] its installer no longer stops at the package signature check; the app installs, starts and can be removed.
+- **Console:** the console re-wraps its text when the buffer width changes and follows its window when it is resized or maximized; seven behaviours match Windows 10; reads and writes of 64 KB and more work; WinEvent hooks (screen readers, automation tools) get the console events; a console driver is part of the system.
+- **UEFI:** the loader carries an SBAT section so a Secure Boot shim can start it, an NVMe system disk on EFI firmware starts, a PCI display adapter without a driver uses the firmware framebuffer, and an unattended Setup ends as a failed install when the firmware cannot start from the chosen disk.
+- **ReFS, read-only beta:** a read-only ReFS driver for volumes made by Windows 10 is available in Optional Features. It is based on the linux-refs project.
+- **AAC audio encoder add-on:** [[CONDITIONAL-AAC-ENCODER: wording proposed for the owner; see the line under Tools]] an optional encoder for AAC audio can be turned on in Optional Features.
+- **Tools:** an ISO file can be mounted as a read-only virtual CD drive; Setup reads a subset of `autounattend.xml`; `cmd` `dir`, `copy`, `move`, `type`, `find` and `SET /P` follow Windows 10 more closely; `fsutil reparsepoint`, `certutil -hashfile`, `net stop` and `netstat -s` work.
+- **Fixes for what a 2026.12-1 user could meet:** the power button shuts the system down the normal way, 32-bit programs can play and record sound on the 64-bit system, the taskbar drops buttons of windows that no longer exist, a logon after a power loss finds its profile again, and several installers and programs start (see below).
+- **Browser demo:** the demo at https://demo.nitroos.org/ is rebuilt from this release at the tag and gives the guest a network through the visitor's own browser.
+- **Upstream synchronisation:** one, up to ReactOS master `9425bc51790` (2026-12-05).
+
+### Upgrade notes
+
+The upgrade notes of 2026.12-1 still apply to a system that comes from 2026.11-x.
+
+- From 2026.11-1 or 2026.11-2: if you set the password of the built-in Administrator (or of any existing account) with `net user NAME PASSWORD` there, that command stored nothing and the account has an empty password. After the upgrade, log on with the empty password and set one (Users control panel, or `net user`, which stores it now).
+- NTFS: folders with many thousands of entries written by 2026.12-1 could be reported by the Windows read-only chkdsk as an index error (no data was lost). Existing volumes are repaired by `chkdsk /F`, by the next change in that folder, or at the next read-write mount when the volume was not closed cleanly or is small (a file table of 64 MiB or less).
+- A volume with small clusters that was used with 2026.12-2 and then lost power may need `chkdsk /f` before 2026.12-1 mounts it read-write.
+- Data that programs protect with the Windows data protection calls (CryptProtectData) is now protected with keys of the signed-in user. After protecting data on 2026.12-2, going back to 2026.12-1 cannot read it. Data protected on 2026.12-1 is still read.
+- IPv6 privacy and identifier settings (netsh interface ipv6 set privacy / set global randomizeidentifiers) are kept where Windows keeps them. Values that an earlier version wrote elsewhere are no longer read and are not carried over on upgrade: set them again.
+- Behaviour changes: the default font of Notepad is Cascadia Mono; cmd `dir`, and explorer with a shell:AppsFolder name that starts nothing, end with exit code 1 when nothing matches, as on Windows 10; cmd `move` no longer moves a folder to another volume; there is one global atom table per session; a 32-bit thread reserves less native stack; SetProcessDEPPolicy fails with ERROR_NOT_SUPPORTED in a 64-bit process.
+
+### What NitroOS adds on top of ReactOS
+Everything from the previous releases, plus the following in this release. Each item says what changed for the user.
+
+#### NTFS: safety after a power loss, and speed
+
+- The first records of the file table and their mirror copy are written in a fixed order and are made equal at mount, so a volume no longer stays read-only after a power cut.
+- When the file table grows, NitroOS writes the new records first, then record 0 with its mirror copy, then the rest. The same order holds when the root folder gets an extension record and when the file table's attribute list is non-resident. After a power cut during this work, NitroOS mounts the volume and keeps every file it had saved.
+- The root folder splits its index by copy, so a power cut no longer leaves a root folder that Windows refuses to list. Creates in a large root folder no longer fail.
+- At a clean close and at format, NitroOS writes clean restart pages into the log file, so Windows mounts a cleanly closed volume, also read-only.
+- Shutdown waits until the volume writes are complete, also after the power button or a hypervisor's shut-down command, so the volume is clean afterwards.
+- Volumes with 512-byte, 1 KiB or 2 KiB clusters get a log file of whole 4 KiB pages and run with the journal. A volume that an earlier version formatted that way gets the journal at its next read-write mount.
+- After an unclean end of a NitroOS session, file records and clusters that were left allocated are freed at the next mount.
+- On a full volume, deleting and creating files keeps working: names keep a small reserve of clusters. An allocation beyond the free space fails with "disk full".
+- The NitroOS volume check finds and repairs more kinds of damage, and `chkdsk /f` repairs a volume that has no NitroOS journal.
+- Opening an encrypted (EFS) file for its data is refused with "access denied", as on Windows for a user without the key. Listing, attributes and delete work.
+- NTFS is faster when many small files are created and when a very large folder is listed a second time.
+- Disks with 4 KiB sectors: Setup installs onto them on BIOS and UEFI computers, and NTFS volumes on them are formatted and mounted read-write.
+
+#### Packaged apps
+
+- App packages (.msix, .appx and their bundles) can be installed. Their signatures are checked, and a deployment service stages and registers them for the user.
+- Packages that bring a service or firewall rules are installed by an elevated administrator.
+- An installed package gets its Start menu entry, its execution aliases and its URL protocol. Applications that the package marks as not for the app list get no Start menu entry.
+- `shell:AppsFolder` lists Start menu shortcuts and packaged apps, and starts a packaged app by its id.
+- Programs and Features lists the packaged apps of the current user and removes them for that user. If the removal needs an administrator, the dialog says so.
+- Removing a package also removes the URL protocol it registered.
+- [[CONDITIONAL-STANDARD-USER-REMOVE: publish only if its fix is green, else the known issue stays]] A standard user can remove their own copy of a package that an administrator provisioned for all users, also when the package has a service or firewall rules.
+- The permissions dialog shows names for the two "all application packages" groups.
+
+#### The desktop assistant app
+
+- [[APP-NAME]] [[CONDITIONAL-APP: owed rows on the candidate; the owner names the app; the sign-in hand-over needs the owner's test]] its installer no longer stops at the package signature check; the app installs, starts, and can be removed from Programs and Features; installing it again, installing over it, and a second user's first logon also work; a sign-in link that the browser hands to it opens the running app.
+
+#### Console
+
+- The console re-wraps its text when the buffer width changes and follows the window when it is resized or maximized, with one resize event. A width that a program sets is kept.
+- Seven console behaviours now match Windows 10: history limits, history shrink, a negative window origin, the window size at start, the buffer raised to the window, the recall position, and a read of a region outside the buffer.
+- The command history position stays on an entry, and an ANSI console read ignores the initial characters, as on Windows.
+- A console read or write of 64 KB or more returns what fits instead of failing.
+- A program may wait on its standard input handle.
+- The console raises its window events to WinEvent hooks, which screen readers and automation tools use.
+- A pseudo console wider than 120 columns and lower than 30 rows starts, as a code editor's terminal in a maximized window needs.
+- A console driver (condrv.sys) is part of the system; ordinary consoles are served as before.
+- `mode con cols=N lines=N` sets the console size also when the output is redirected.
+
+#### Programs and accessibility
+
+- A 32-bit program on the 64-bit system can pass a window-creation hook call on when the call carries no creation record, as a 64-bit program can.
+- UI Automation gives an element without a localized control type of its own the name of its control type.
+
+#### UEFI
+
+- The UEFI loader carries an SBAT section, so a Secure Boot shim can start it, and Setup copies the shim's companion files next to the loader.
+- An NVMe system disk on EFI firmware no longer stops the start while its controller is re-enabled.
+- A PCI display adapter without a driver uses the firmware framebuffer on a UEFI boot.
+- An unattended Setup ends as a failed install when the firmware cannot start from the chosen disk, instead of waiting for a key.
+
+#### ReFS, read-only beta
+
+- A read-only ReFS driver is available as a beta in Optional Features. It reads directories and files of ReFS 3.4 volumes made by Windows 10, with access taken from the security descriptors on the disk. It is read-only, has no named streams and no log replay, and it is not installed by default. It is based on linux-refs. [[REFS-CREDIT: the owner's wording; proposal in the report]]
+- `refsutil` lists a ReFS volume and counts folders it could not read because access was denied.
+
+#### Tools
+
+- [[CONDITIONAL-AAC-ENCODER: proposed wording for the owner; the candidate carries no AAC encoder, only the decoder add-ons of earlier releases, so publish only if the encoder is on the release media]] An optional AAC audio encoder can be turned on in Optional Features. It is downloaded when you turn it on; its licence texts, its source offer and a patent notice come with it, because AAC is covered by patents in some countries.
+- Mount an ISO file as a read-only virtual CD drive from its Mount verb, and eject it from the shell.
+- Setup reads a subset of `autounattend.xml` as its answer file, and an unattended Setup stops before it writes to a disk that the file does not name.
+- cmd `dir` ends with exit code 1 when nothing matches, labels junctions and symbolic links and shows their targets, and uses the Windows 10 layout for /w and /s.
+- cmd `copy` keeps the existing target when a copy fails, and joined copies (`a+b`) work when the target is one of the parts.
+- cmd `move` no longer moves a folder to another volume; the command is refused and both sides stay as they are, as on Windows. Earlier versions copied the folder and deleted the source.
+- cmd: a parse error in a batch file names the token left over and stops `cmd /c`; `call` finds a program before a built-in of the same name; the help of built-in commands leaves ERRORLEVEL alone.
+- `type` and `find` read UTF-16 text; `SET /P` reads one line of redirected input.
+- `fsutil reparsepoint` queries and deletes a reparse point; `certutil -hashfile` works; `net stop` takes /Y and display names; `netstat -s` and `-e` show real counters.
+- The feature manager says what is short when disk space or memory is missing, and `/disable` and `/uninstall` of an unknown feature fail with exit code 3.
+- Disk Management keeps the places of existing GPT entries; diskpart assigns and removes mounted folders and dismounts a volume.
+- `chkdsk` and `autochk` check and repair a FAT volume that no file system mounts.
+
+
+#### Fixed since 2026.12-1
+
+These are problems a 2026.12-1 user could meet.
+- A third-party virtual CD driver installs and mounts an ISO, and ejecting its drive through the shell works.
+- Translucent popup panels and menus of a web browser show what is below their transparent parts instead of black.
+- ISO files can be mounted (see Tools).
+- A web installer that needs the browser engine shows its window: a program that needs the engine gets an offer to install it.
+- A PDF reader that runs part of itself in an AppContainer starts and shows its main window.
+- A code editor's terminal starts in a maximized window.
+- An installer started from a web browser is told the real Windows version and no longer refuses to install.
+- 32-bit programs on the 64-bit system can play and record sound, and the audio codecs are registered.
+- The power button shuts the system down the normal way: programs are asked to close and services stop.
+- Windows chkdsk no longer reports "incorrect $MFT:$BITMAP" on volumes that NitroOS formats.
+- A folder with many thousands of names passes the Windows read-only chkdsk. Existing volumes are repaired by `chkdsk /F`, by the next change in that folder, or at the next read-write mount after an unclean close.
+- Explorer keeps running when the Run box is closed while its suggestions are still being collected.
+- Notepad's File, Page Setup opens when the printer reports no paper sizes.
+- The taskbar drops buttons of windows that no longer exist, and the clock follows a time change at once.
+- A window that does not erase its background no longer shows the previous desktop after a desktop switch.
+- A logon after a power loss finds its profile again; a profile that cannot be loaded gives a temporary profile with a notice.
+- A copy or move that fails no longer removes the file that was already at the target.
+
+## Bug fixes
+
+The 555 changes on the fork's first-parent history between `nitro-2026.12-1` and this release that are listed here, grouped by area. Each line links the commit on the fork. Fixes of security problems are published after the release. This section lists only what is new in 2026.12-2; everything from 2026.12-1 is included (see its section below).
+
+<details><summary>Kernel: Ke/HAL/amd64 (8 fixes)</summary>
+
+- A detach that finds a special kernel APC pending inside a critical region lets it run; a caller at APC_LEVEL gets the stop instead of a hang ([7a871eba031](https://github.com/nitroos-org/reactos/commit/7a871eba031561eda43a14f3f93c1833b1d4fd70))
+- The amd64 returns to user mode check for user APCs with interrupts disabled, also after a user-mode exception ([f1bedcb8085](https://github.com/nitroos-org/reactos/commit/f1bedcb808520f0060ade666c059b392990b0dcb))
+- A crash asked for by the kernel debugger is taken after the debugger state is left, so the link no longer hangs ([a014dc28aeb](https://github.com/nitroos-org/reactos/commit/a014dc28aebf334833275aab2c5e98310187e63e))
+- The amd64 clock interrupts send one end-of-interrupt instead of two (the second one could end the interrupt of a device that the clock had interrupted) ([347dac750cf](https://github.com/nitroos-org/reactos/commit/347dac750cfcd55744b3cf2cd4621f3fdca91541))
+- A relative wait timeout counts from the call when kernel APCs arrive before the thread blocks (a stream of them made the wait start over each time) ([4f7587f33db](https://github.com/nitroos-org/reactos/commit/4f7587f33db34d2243a59b0bb9c816d2bbad8477))
+- The kernel runs no user-mode callback in a thread whose exit has begun (user code that ended the thread there could never leave) ([e848ee1a332](https://github.com/nitroos-org/reactos/commit/e848ee1a3320cb1230727efcb09fc11ae5c380ad))
+- A 64-bit debugger sees the WX86 codes for a breakpoint and a single step in 32-bit code and no activation context traces, CryptCATAdminAddCatalog validates and installs catalogs, and rpcrt4, ole32 and oleaut32 export the stubless proxy thunks and 64-bit BSTR marshalling names that proxy DLLs import ([e41ca763803](https://github.com/nitroos-org/reactos/commit/e41ca763803fc9089cdcf001029c10a64fb623d8))
+- The debugger events read the image headers of the debuggee under exception handling and only in user space, so a process with damaged headers no longer crashes the system when it is debugged; an ArcTo keeps its DC marked as prepared ([79bcebe4acb](https://github.com/nitroos-org/reactos/commit/79bcebe4acb9b4aff67c72b7af1d675f9b220636))
+
+</details>
+
+<details><summary>Kernel: Mm/Cc (24 fixes)</summary>
+
+- Keep the written pages of a shared image section while the image is in use; ntdll_apitest SectionSharedImagePages ([e7958ffad80](https://github.com/nitroos-org/reactos/commit/e7958ffad80ff44fe75c4d37e69939cd2361e778))
+- Amd64 session image range is 32 MB ([4fe6c42d0f9](https://github.com/nitroos-org/reactos/commit/4fe6c42d0f930d206aa3dce4ea1b4f9db64ec642))
+- Mm: a page found protected after its read-in is not mapped, the fault restarts ([840dc742a6e](https://github.com/nitroos-org/reactos/commit/840dc742a6e43d53549a2393bbf214109d5ea810))
+- Mm: a protection change builds the new page table entry from one reading of the old one ([9b162bcbaa4](https://github.com/nitroos-org/reactos/commit/9b162bcbaa4a8dfb31f3365fe6c93501ad3ad7f2))
+- Mm: the page lock count takes a held page in transition ([54077ab3e0b](https://github.com/nitroos-org/reactos/commit/54077ab3e0bd327620b636c93826e00bafbac9e7))
+- Mm: MmAllocatePagesForMdl returns a shorter MDL or NULL when pages run out, in every build ([51f53bb193c](https://github.com/nitroos-org/reactos/commit/51f53bb193c2e817047e60bc8a793abe0a5c2877))
+- Mm: a system view is released with one TB flush per 64 pages ([afe06bf0e0c](https://github.com/nitroos-org/reactos/commit/afe06bf0e0cfcb0491ea01e84ba4edc4eaf9536c))
+- Mm: a private copy in a paging-file view keeps its protection in its PFN ([b32cc5fed08](https://github.com/nitroos-org/reactos/commit/b32cc5fed08bb85c6b0617bd2d07758ea790f2b5))
+- Mm: freed rmap entries are kept for the next page fault ([03a513e7440](https://github.com/nitroos-org/reactos/commit/03a513e7440c2ed1ebbd13f1c84880156df2742f))
+- Mm: the wait of a user fault is bounded from the last reclaim and in total ([e0d86e2405a](https://github.com/nitroos-org/reactos/commit/e0d86e2405a3c644f83e34c8ebce2fe8e91e709d))
+- Mm: the section page table lookup zeroes its template only when it inserts ([805caf00d62](https://github.com/nitroos-org/reactos/commit/805caf00d627340981cfb6b7ec1f1fc38e692789))
+- Mm: the region walk continues at the end of the first region ([e28d2947fce](https://github.com/nitroos-org/reactos/commit/e28d2947fce0c3a7c1f9413a04b0fefde7343f56))
+- Only the system creates the code page sections in the NLS directory; a process restricted to RESTRICTED maps the code page tables ([18c54fda333](https://github.com/nitroos-org/reactos/commit/18c54fda3334176f3c8373f736ab2add65b1bf41))
+- NtFlushVirtualMemory of a 32-bit caller returns the rounded base also when the view is not found ([0fee01b922a](https://github.com/nitroos-org/reactos/commit/0fee01b922a42cdb6e335c3539d525af35bbeec2))
+- The write watch test no longer asks a failed GetWriteWatch to keep every page, which Windows does not do either ([5ddddcb967d](https://github.com/nitroos-org/reactos/commit/5ddddcb967dac8e3c4788856916181c23cb40a2c))
+- GetWriteWatch with a reset keeps the pages it could not store in the result array ([e434ae658ae](https://github.com/nitroos-org/reactos/commit/e434ae658ae03aa7e1c52cc21e0d4d2cb477a679))
+- A write watch region whose page of bits could not be had reports its pages as written only until they are reset ([c251472a6e4](https://github.com/nitroos-org/reactos/commit/c251472a6e48cf72e7fd988aa9f049458403f126))
+- The process working set is counted in pages, so its size and its limits share one unit ([d3abe825465](https://github.com/nitroos-org/reactos/commit/d3abe82546536846795e40530b1290fc00e78325))
+- The count of modified pages bound for a page file is pointer sized, as the debugger extension reads it ([17086254fa5](https://github.com/nitroos-org/reactos/commit/17086254fa59bde2ac92e45e6ee1761602f8fde2))
+- The boot no longer writes into every page of the initial nonpaged pool, so a virtual machine with much memory reaches its first screen sooner ([93b2bd06621](https://github.com/nitroos-org/reactos/commit/93b2bd06621007abcb77ff6c081051bcde97b493))
+- MapViewOfFile with FILE_MAP_COPY and FILE_MAP_EXECUTE maps an execute-write-copy view ([77b7d28af97](https://github.com/nitroos-org/reactos/commit/77b7d28af977282ed454406e0436c5c57ec6f736))
+- A purge waits for the write of a page instead of sleeping a clock tick ([2fcdbce9666](https://github.com/nitroos-org/reactos/commit/2fcdbce96661375cafd263a5990cf8c7c812d3a7))
+- The first touch of a write-watch page by a read is reported; rows that no write is missed across a reset ([387b14295cb](https://github.com/nitroos-org/reactos/commit/387b14295cb14461867cc3ae1bf1ba748105cfbd))
+- VirtualProtect and MEM_COMMIT protections apply per page to views of pagefile-backed sections (charged, bounded) ([306948f486c](https://github.com/nitroos-org/reactos/commit/306948f486c6dbd518c5bbbd6098216979e2fe47))
+
+</details>
+
+<details><summary>Kernel: Ob/Se/Ps/Ex/registry (27 fixes)</summary>
+
+- Job objects enforce the process and job memory limits ([66e7b8e9d12](https://github.com/nitroos-org/reactos/commit/66e7b8e9d12bc1eb3b257735ffb3d4646c2e8c5e))
+- Job object limit query returns limits of 4 GB and more unchanged on 64-bit ([2829e4dcb06](https://github.com/nitroos-org/reactos/commit/2829e4dcb069517f2622284c3fc1ce453477f266))
+- Ntoskrnl io, ps: the requests an exiting thread issues while its handles are closed are finished before it stops taking APCs; test of threads and processes that end with requests in flight ([66b52ab4372](https://github.com/nitroos-org/reactos/commit/66b52ab437296cae041be8299bcfa6be47f43b9f))
+- The worker token is closed when the token check refuses a stage; tests for the quota and the sweep ([0c7b2c6cab2](https://github.com/nitroos-org/reactos/commit/0c7b2c6cab29857be3d4fed7e28c17e87da662b2))
+- An alertable user-mode wait takes an alert or a queued user APC before a signaled object ([ab78ec62b6c](https://github.com/nitroos-org/reactos/commit/ab78ec62b6cd0355c582cec2464f76a335cd5a5d))
+- NtIsProcessInJob needs only the limited query right ([ccff34ec60e](https://github.com/nitroos-org/reactos/commit/ccff34ec60e2570a4ec91aba590b671c764ed7dc))
+- A process of a job chain without UI limits may join a job that has them; one job of a chain may set UI limits ([d27773dd85e](https://github.com/nitroos-org/reactos/commit/d27773dd85e4fca02eeb9faeec7625696027665b))
+- A process that is not restricted may impersonate a restricted token of the same user; the other direction stays refused ([b3075340e1c](https://github.com/nitroos-org/reactos/commit/b3075340e1c3d0acf09c342f2a6ffce8bf05e0d3))
+- RtlOpenCurrentUser gives the default key only when the user's key is not loaded, not when it refuses the caller ([36faa0c0d99](https://github.com/nitroos-org/reactos/commit/36faa0c0d99db07b545e948e08ee762ce9a17454))
+- NtGetNextProcess passes over a process the caller cannot open and asks no access of the handle it continues from ([d07458b27b8](https://github.com/nitroos-org/reactos/commit/d07458b27b85e0ec413363f1a0a3505209cfcd3a))
+- A 64-bit thread that overflows its stack at the commit limit gets the stack overflow exception while its handler can still run ([2551cba4eca](https://github.com/nitroos-org/reactos/commit/2551cba4eca79b67ef6d79c7d524be06e4cbbbea))
+- The debugger extension can count the handles of a process ([dc457955f4c](https://github.com/nitroos-org/reactos/commit/dc457955f4c84d65a98d8e8ae75f0f7771e491de))
+- NtCreateLowBoxToken accepts only the known capability attribute bits, refuses a source below impersonation level and always returns a primary token ([b7239904c71](https://github.com/nitroos-org/reactos/commit/b7239904c71a0b19a78990fc70bdba40643e875e))
+- TreeSetNamedSecurityInfoW honours cancel, never and retry written by the progress function ([6500fd40ace](https://github.com/nitroos-org/reactos/commit/6500fd40acefa24f2f96e5b44fd1a02d185a4180))
+- TreeResetNamedSecurityInfoA answers that the call is not implemented and changes nothing ([f70da4ac0b3](https://github.com/nitroos-org/reactos/commit/f70da4ac0b328a2bb72919a1b35ee6ba651a6c32))
+- GetSecurityInfo reports the DACL of a registry key as protected when the parent passes entries on and none was inherited ([7fc51bcf1c4](https://github.com/nitroos-org/reactos/commit/7fc51bcf1c4d5417044cebda57b952b930c3c18d))
+- The stacks of the threads that a process exit ends stay mapped until the address space goes, so the DLL detach of the exit can still use what lies in them ([2ec08a85779](https://github.com/nitroos-org/reactos/commit/2ec08a85779308737e2a05bc221f16fb6f9c49b2))
+- A counted module-handle lookup of a pinned module does not wait for the loader lock, and a counted lookup by address references the module that contains the address ([278ca60efcf](https://github.com/nitroos-org/reactos/commit/278ca60efcff5bc0ce3dd2be16549ed10bfec5d4))
+- TreeResetNamedSecurityInfoW walks the tree as TreeSetNamedSecurityInfoW does with a reset action ([364de136488](https://github.com/nitroos-org/reactos/commit/364de136488901ee87d3f094d2d079bbbd13335a))
+- Revert of the registry key creator-DACL protection until its Windows rule is measured (it broke a measured row of InheritedAceFlags) ([1432fc204d8](https://github.com/nitroos-org/reactos/commit/1432fc204d82f3735db4a0f096bad9f7401fd6c4))
+- A lowbox token keeps two privileges, takes only capability SIDs and is not made by a lowbox caller ([44fe0b5e089](https://github.com/nitroos-org/reactos/commit/44fe0b5e08961860adcde228f795d036dbae2500))
+- A registry key created with a DACL of the creator is stored protected ([038f7908da5](https://github.com/nitroos-org/reactos/commit/038f7908da560bd6353a8dc0c7b7c1968546aa91))
+- TreeSetNamedSecurityInfoW is implemented (files and registry keys) ([2338402b267](https://github.com/nitroos-org/reactos/commit/2338402b2677cf137f9e76a590caf78a56445418))
+- The registry no longer reads, deletes or reports the old value RegistryAclMode ([f1a8e036f16](https://github.com/nitroos-org/reactos/commit/f1a8e036f1666cf4ccfc1e7e5e0db87e54ca0b67))
+- The name query of an object whose full name does not fit 65535 bytes fails with name too long instead of returning a wrapped length ([d79f0d94445](https://github.com/nitroos-org/reactos/commit/d79f0d944454d21f55bccd825e9484f28495b138))
+- Inherited ACE marks and auto-inherit control flags of new objects follow the measured rules; a file made with its creator DACL stays protected ([f658cf27ca5](https://github.com/nitroos-org/reactos/commit/f658cf27ca501d4a5edc3bc9b536df57d06a2fcd))
+- NtSaveKey saves the stable subkeys only (a saved SYSTEM hive held the volatile CurrentControlSet link); the FolderWindowResources test judges the slope of the private bytes ([9a02f0a5190](https://github.com/nitroos-org/reactos/commit/9a02f0a5190526fa6610d169897d9c6c46036a19))
+
+</details>
+
+<details><summary>NTFS (ntfsng) (43 fixes)</summary>
+
+- Format says when a volume is too small for NTFS or the cluster size is too big ([a84b7563d20](https://github.com/nitroos-org/reactos/commit/a84b7563d2087fbc9acc035eb93a6cfdf774bb39))
+- Ntfsng: the old list clusters lose the class before a repack frees them ([334a6eacf93](https://github.com/nitroos-org/reactos/commit/334a6eacf93ec4f613a83373ba1cd7a75fa7a793))
+- Ntfsng: reserve hint entries before record 0 takes the class; extension lock first; clusters given back by the list lose the class ([564c5c8207c](https://github.com/nitroos-org/reactos/commit/564c5c8207cc6e677d0c7d917c441ad0f8911f42))
+- Ntfsng: record 0 and the attribute list of $MFT are written with the new extension record of the root directory when that list is non-resident ([44b766e64d4](https://github.com/nitroos-org/reactos/commit/44b766e64d48f641f7e461c403e87f2f1963a853))
+- Ntfsng: the mirror copy of record 0 is written in the same group as record 0 when the root directory gets a new extension record ([a5538b7ae98](https://github.com/nitroos-org/reactos/commit/a5538b7ae9895cf8b640e3dbaba6325269e108e5))
+- Ntfsng: a growth step of $MFT is written as new records, then record 0 with its mirror copy, then the rest ([32f5e4dcc02](https://github.com/nitroos-org/reactos/commit/32f5e4dcc021a2d986cab19568d8cb8a97d6d399))
+- Ntfsng: data access to an encrypted file and new or renamed streams on it are refused with access denied ([04f76ec55d7](https://github.com/nitroos-org/reactos/commit/04f76ec55d76193e480858ab733fd6379109cac0))
+- NTFS completes its volume writes before the system shutdown finishes ([a01b9f18d9e](https://github.com/nitroos-org/reactos/commit/a01b9f18d9e01e594da42bfdbe675b036b83abd2))
+- NTFS: the log file is sized in whole 4 KiB pages, an older log gives the journal its whole pages, and a volume in use without the journal leaves an event log entry ([de64eab88b8](https://github.com/nitroos-org/reactos/commit/de64eab88b825dbb6d5ea88ae3ee2cc7e7b28d06))
+- Ntfsng: the flush sends only records that were really freed with the late part ([0fbdc5548bb](https://github.com/nitroos-org/reactos/commit/0fbdc5548bb6dc8a93484969a4f3181c4aeba359))
+- Ntfsng remembers the on-disk copy of the last bitmap pages it wrote instead of reading them back at every commit (fewer device reads when many small files are created); writes, their order and the flushes are unchanged ([82222f792f7](https://github.com/nitroos-org/reactos/commit/82222f792f7fb8602c0cc814fa70c988d87be4d6))
+- Ntfsng writes clean NTFS restart pages at the start of $LogFile at a clean close and at format, so Windows mounts a cleanly closed volume also when it is attached read-only; the pages are dropped when the journal does not start ([913df550db2](https://github.com/nitroos-org/reactos/commit/913df550db2f504e3c2ddb0a2e18e45041555ecf))
+- The ntfsng check reports index blocks that are marked in use but no longer linked, and a repair frees them when every entry is a copy, so Windows chkdsk no longer reports such a directory as damaged ([17320c64a76](https://github.com/nitroos-org/reactos/commit/17320c64a76e4f103ebd958dfca1379f0eb7a8e2))
+- Ntfsng counts the name reserve as taken where a full volume has no room for it, so creates in the root of a volume that stays full are no longer refused ([e822e80e00f](https://github.com/nitroos-org/reactos/commit/e822e80e00f76c5baace8ccbd92969228648b0e3))
+- Ntfsng keeps room for names on a full volume: a create after a delete finds room, new index blocks of names have clusters, and the name reserve is made whole when clusters come back ([243a5d730fc](https://github.com/nitroos-org/reactos/commit/243a5d730fc8e04a45d7885951462b3a8af1d08e))
+- Ntfsng makes the mirror copies of $MFT records 1-3 equal to the records at mount on volumes without its journal, so such a volume no longer stays read-only after a power cut ([3f310771b2b](https://github.com/nitroos-org/reactos/commit/3f310771b2b759ed00dc8ead1b8d83a334af6e52))
+- Ntfsng gives the root directory an attribute list before its run list fills record 5 (non-resident when the record is full), so creates in a large root no longer fail; the root of the system boot volume stays as its boot sector reads it ([34bc1fa0fc5](https://github.com/nitroos-org/reactos/commit/34bc1fa0fc53701acff0b50675020345f3958bbc))
+- The ntfsng check reports and repairs broken EA pairs, unsorted attributes, records without standard information and reparse points without the flag; a new file never gets a second security descriptor or half an EA pair ([6ad319a5dd5](https://github.com/nitroos-org/reactos/commit/6ad319a5dd5a31ccd2bc17f58de9da9820342353))
+- Ntfsng frees leaked records and clusters at a mount after an unclean end of its own session ([664cfc3ed86](https://github.com/nitroos-org/reactos/commit/664cfc3ed86132d4e1e3ef05f130a73f4744d323))
+- Ntfsng stages the sectors of the root attribute list and bitmap past their data as zeros, so a root index change keeps its order ([db5ad9296c3](https://github.com/nitroos-org/reactos/commit/db5ad9296c3fd928aeb2276b18e326d45cf90d09))
+- The NTFS boot sector finds the root index through its attribute list, bounds a damaged list and reports a found run ([a39234eda67](https://github.com/nitroos-org/reactos/commit/a39234eda67658104fa4134a93f2a0c2fc8c20c2))
+- Ntfsng initializes a directory index bitmap up to its size; the check reports and repairs a short one ([79df93590a8](https://github.com/nitroos-org/reactos/commit/79df93590a849a684bb6e8769ca8d545eea40210))
+- Ntfsng writes $MFT records before their mirror copies and keeps the copies of records 1-3 in their flush window ([04ef1575620](https://github.com/nitroos-org/reactos/commit/04ef15756206434db07ddba15d9b9299624393a6))
+- Ntfsng stages the mirror copy of an $MFT record with the record ([70947eca0af](https://github.com/nitroos-org/reactos/commit/70947eca0af44c2399ff714d1b70533da6e2f4b2))
+- Ntfsng answers FSCTL_QUERY_ALLOCATED_RANGES and FSCTL_SET_ZERO_DATA on files that are not sparse ([f7c4e33d9bb](https://github.com/nitroos-org/reactos/commit/f7c4e33d9bbc11bbf1dff512caec139ecb2328e1))
+- Ntfsng builds the mapping pairs before the attribute list is written (stale record pointer;) ([61ee35c900e](https://github.com/nitroos-org/reactos/commit/61ee35c900e95d8dfb170c2cabcff1911e6e00ad))
+- 39 fixes from mainline Linux fs/ntfs in the NTFS driver core (bounds checks on damaged volumes, undo after failed allocations, index and MFT bitmap fixes) ([d1a63f4b968](https://github.com/nitroos-org/reactos/commit/d1a63f4b9687f3642631df4645443162a8ed56fa))
+- The root directory of an NTFS volume splits its index leaves by copy, so a power cut leaves no state that Windows refuses ([b6bf4b94786](https://github.com/nitroos-org/reactos/commit/b6bf4b94786574f8b24bdc2b6525c9a5dca66ce7))
+- Nothing is opened or created below an NTFS directory whose delete is pending ([1b3aad3e1e4](https://github.com/nitroos-org/reactos/commit/1b3aad3e1e4e382d0b9b7419c3385faa82321d72))
+- The NTFS disk check says everything in our own words, and names the freed file records correctly after a repair ([e3552d5a666](https://github.com/nitroos-org/reactos/commit/e3552d5a6661b3d8a2b8b44a179ff78100e54018))
+- A second listing of a very large NTFS directory no longer reads every file record again ([7d2eac1b743](https://github.com/nitroos-org/reactos/commit/7d2eac1b743f910a22d9771686ea5b57f2bbb840))
+- An allocation size beyond the free space of an NTFS volume fails with disk full ([3450cb2aad9](https://github.com/nitroos-org/reactos/commit/3450cb2aad91825e249abfaf45a6ee00df890537))
+- NTFS volumes with small clusters fill up without write failures, and chkdsk /f can repair a volume that has no journal of ours ([2610a86a9c5](https://github.com/nitroos-org/reactos/commit/2610a86a9c534a99e427e6425306902be4287b2a))
+- NTFS advances the generation of the born MFT record table under its lock ([05bdef85a8c](https://github.com/nitroos-org/reactos/commit/05bdef85a8cfab006ff0d8fccb3707fc3cdf08d7))
+- NTFS keeps a few clusters for removing names, so a delete at the last close does not fail on a full volume ([097d54bd146](https://github.com/nitroos-org/reactos/commit/097d54bd146c10349eaa2ba022dde7be2e345c17))
+- NTFS does not give a freed file record to a new file before its free is in place ([7ec7d9269a5](https://github.com/nitroos-org/reactos/commit/7ec7d9269a5d6369037c53bf7a015d0143b16a5a))
+- An NT name with a .. component answers invalid name on NTFS and FAT instead of path not found ([6926ad9e107](https://github.com/nitroos-org/reactos/commit/6926ad9e1073c845d26251790227e60a0cf29948))
+- NTFS does not count a delete at last close as given up when the name is gone already (hard link or replacing rename won the race) ([efa2c67c7fd](https://github.com/nitroos-org/reactos/commit/efa2c67c7fd80c460897f321e8f367b5c434995e))
+- The NTFS check no longer takes extension records of the MFT itself for base records (a volume with a fragmented MFT was reported damaged and mounted read-only) ([c7a1d4a0438](https://github.com/nitroos-org/reactos/commit/c7a1d4a0438e67609d6d13de4383d7414cf27170))
+- The NTFS writeback scan before each commit visits only the inodes that may be dirty instead of every cached inode (adding 5,000 files to a git repository takes about half the time) ([697da78ba43](https://github.com/nitroos-org/reactos/commit/697da78ba43ceea4efdd77e9172a15645891cb52))
+- The NTFS upper-case table is computed from the tree's own case data instead of a stored table; the day names of a calendar that a locale does not offer are refused and the Persian calendar's day names come from the locale data; signed content of the plain data type is a bad message ([d23c64814e2](https://github.com/nitroos-org/reactos/commit/d23c64814e28b6c1e26c6b5b2d3bb8b4ce2829ef))
+- An extending write that fails leaves an NTFS file at its old size also while the file is mapped ([def8990f08e](https://github.com/nitroos-org/reactos/commit/def8990f08ebc10edd8ecd4195e3ece9de8cf4df))
+- A dismounted NTFS volume is deleted with its last user: its volume device, its old volume parameter block and its reference on the storage device are freed, instead of staying allocated after every dismount ([fbd04959953](https://github.com/nitroos-org/reactos/commit/fbd049599539b31d46f6dd31d67f9c37ab262b4f))
+
+</details>
+
+<details><summary>FAT (7 fixes)</summary>
+
+- A read-only disk check of a FAT volume that finds errors ends with its report instead of an unable-to-complete message ([2ac7a4d2213](https://github.com/nitroos-org/reactos/commit/2ac7a4d22139c15159ac888d1964b87f7b32617f))
+- A .. component of an NT path on a FAT volume is looked up like any other name again ([c7d5a9d291e](https://github.com/nitroos-org/reactos/commit/c7d5a9d291e94a21401297f8b7097f60690f7aec))
+- The FAT check ends a FAT32 root directory that starts at a free cluster there instead of refusing the volume ([f241a5a3ac0](https://github.com/nitroos-org/reactos/commit/f241a5a3ac0f163c0c568b332e4fb36f1c701a80))
+- Chkdsk and autochk check and repair a FAT volume that no file system mounts, chosen by its boot sector ([2c43fb7198d](https://github.com/nitroos-org/reactos/commit/2c43fb7198d7096fd135335b1563f130cd5696c3))
+- A FAT volume whose cluster chain runs in a loop mounts (or is refused) at once instead of keeping the machine busy for hours; building a file of many runs no longer costs the cube of their number; the FAT check ends a chain at a bad cluster ([7d17cc9f3b7](https://github.com/nitroos-org/reactos/commit/7d17cc9f3b7c38206282e90c27fb07ce0cf3eb20))
+- A FAT volume check writes its repairs sector by sector instead of one change at a time (releasing the chain of a large file took minutes), looks for a free root directory slot and name in one pass, and bounds its walk over the root directory ([e20be88016b](https://github.com/nitroos-org/reactos/commit/e20be88016ba88684d20f916fd2cc4605e2fed89))
+- Diskpart assigns and removes mounted folders and dismounts a volume, FAT no longer asserts on a read of an offline volume in a checked build, the loopback item pool lives until the stack has stopped, a cache-aligned pool request under special pool is aligned ([bb7c24b2c36](https://github.com/nitroos-org/reactos/commit/bb7c24b2c36c981e4abc9492958c514c89a61bc4))
+
+</details>
+
+<details><summary>Btrfs + other fs (1 fixes)</summary>
+
+- UDF: a volume whose disc was ejected or changed is torn down by a thread of the driver once its files are closed, so an eject no longer leaks the volume, its device object and its volume parameter block; a hard error without a named device uses the device of the volume ([cdf7186ad31](https://github.com/nitroos-org/reactos/commit/cdf7186ad31708b435f3aed36529bbba334e8b34))
+
+</details>
+
+<details><summary>win32k/GDI/USER (108 fixes)</summary>
+
+- Advapi32: fifteen Windows 10 exports for audit policy queries, credential protection and event access, with documented refusals ([6783324ce47](https://github.com/nitroos-org/reactos/commit/6783324ce4795030747ab2311b887558bb5f119e))
+- Gdi32: D3DKMTEnumAdapters2 ([ff14fccfdd7](https://github.com/nitroos-org/reactos/commit/ff14fccfdd7b2611f56a51f23bc47beae01098c3))
+- Ntdll exports RtlGetFullPathName_UEx in the Windows 10 form, uxtheme exports OpenThemeDataEx by name ([6a088231630](https://github.com/nitroos-org/reactos/commit/6a088231630c080854cb479e8c17b55276049c1b))
+- Win32k frees the packed message copy when the message cannot be allocated ([d8439aeb0c6](https://github.com/nitroos-org/reactos/commit/d8439aeb0c68a52ba1136e684d3f1e45729092d7))
+- CreateIC makes an information DC, and an information DC takes the DIB calls like a memory DC ([81c06f7f120](https://github.com/nitroos-org/reactos/commit/81c06f7f1201f0a5799718d265f8d7fb4a11f8c6))
+- Gdi: the stock colour space is the default of every DC; GetLogColorSpace and SetColorSpace ([e43a5ab122d](https://github.com/nitroos-org/reactos/commit/e43a5ab122d6e49738d9cdae2fc363ed90936803))
+- Win32k: DeleteObject refuses a palette that is selected into a DC ([2f4b6425690](https://github.com/nitroos-org/reactos/commit/2f4b6425690ebb5c078c3a86abda5749bf951e90))
+- Win32k, gdi32: CreateDIBSection with a bad header pointer, an unrounded header size and important colours above 8 bpp ([9327cfb3310](https://github.com/nitroos-org/reactos/commit/9327cfb33101e6b49a34d53c9146af693b40f295))
+- Win32k: SetPixel matches Windows 10 for PALETTERGB and DIBINDEX colours ([c7d8f9c847d](https://github.com/nitroos-org/reactos/commit/c7d8f9c847dfcae69e3a288235b62ed16eac1ccd))
+- Win32k: the drag cursor of a minimized window is given back after its move loop ([1a6053d37c0](https://github.com/nitroos-org/reactos/commit/1a6053d37c096574c6dd5ca5dc9c85e74e835dc6))
+- Win32k, user32: NtUserGetClassInfo returns the menu name only through ppszMenuName ([0c3903e958f](https://github.com/nitroos-org/reactos/commit/0c3903e958f0b5d162a1aa55b34f05dbbd4bff66))
+- Win32k: SelectPen refuses a handle that is not a pen ([b3c50ac391f](https://github.com/nitroos-org/reactos/commit/b3c50ac391fb361fe805c20264c2fe7aa349294a))
+- Win32k: NtGdiOpenDCW refuses a DC type that is not display, memory or information ([24af0e8cad4](https://github.com/nitroos-org/reactos/commit/24af0e8cad46d6699823894de5da06ed555b18f2))
+- ExtTextOutW accepts the reverse index map option and refuses unknown option bits ([5eaeb1a246d](https://github.com/nitroos-org/reactos/commit/5eaeb1a246dfa2409ac0181b636129e59ddb450d))
+- CreateDIBSection refuses what Windows 10 refuses and creates what it creates ([48d31519502](https://github.com/nitroos-org/reactos/commit/48d31519502f65352a679859353054ef3bea5241))
+- Comctl32: the version 6 drop-down list gives the combo box itself as hwndItem ([50bd3bb94a6](https://github.com/nitroos-org/reactos/commit/50bd3bb94a6ced38b23b80cc46dff1571b54deff))
+- Win32k: GetDIBitsInternal with a NULL or information DC ([b294aee02d6](https://github.com/nitroos-org/reactos/commit/b294aee02d63355589397be178e796e4d2d95e68))
+- Win32k, gdi32: last error codes of five calls ([273b381b371](https://github.com/nitroos-org/reactos/commit/273b381b3717356d5f89dff721d8c9659db3bee1))
+- The default window procedure answers 0 for a NULL window or a NULL buffer parameter ([ad3f0128beb](https://github.com/nitroos-org/reactos/commit/ad3f0128bebaaf63b3b0ba79c6347d418e5d05fe))
+- The default window procedure stores a window text of up to 65535 characters and refuses a longer one ([eeab0b51076](https://github.com/nitroos-org/reactos/commit/eeab0b510760732c2c8276138918adb4a868c3d3))
+- GetComboBoxInfo answers for a version 6 combo box of this or another process ([9c60d992a47](https://github.com/nitroos-org/reactos/commit/9c60d992a47cad4528222ee95fd58d87b7d92207))
+- A 32-bit window procedure gets a WM_COPYDATA of more than 16 KB ([fe8b1cc4ded](https://github.com/nitroos-org/reactos/commit/fe8b1cc4ded7ade0741067ab513ac53c523dcb4f))
+- A 32-bit window procedure gets the large buffer of a sent message, and the buffer is freed when the receiving thread ends inside the call ([72e88f5fdec](https://github.com/nitroos-org/reactos/commit/72e88f5fdec5a20a849ac9573a6f7ed885f62662))
+- Win32k carries the records of the owner-drawn, menu, drag, combo box and IME messages to a window of another process ([78a7138f4da](https://github.com/nitroos-org/reactos/commit/78a7138f4da9aafa7c03809fcb353b5594b974b7))
+- Two user32 tests no longer fail now and then: SetProp skips a comparison when two atom numbers are equal, SetParentKillOrder waits until the helper is idle before it ends the host ([a2d986ce30d](https://github.com/nitroos-org/reactos/commit/a2d986ce30dd350c6e08983782791ce94216120d))
+- EnableScrollBar refuses SB_CTL on a window that is not a scroll bar control and a flag that names no bar, and treats the value bits and a missing bar ([e91e176bbe5](https://github.com/nitroos-org/reactos/commit/e91e176bbe5455247e7a1d9bbb5c880c527e03ec))
+- Oleacc test rows for the system menu of a window that is minimized when it is created ([e9c694a2399](https://github.com/nitroos-org/reactos/commit/e9c694a2399a5c35459b291c546b317f6f5f780c))
+- The version 6 combo box gives the measured rectangle and return value for CB_GETDROPPEDCONTROLRECT, the version 6 edit control writes for EM_GETLINE what Windows writes, and an ANSI EM_GETLINE to a wide window no longer writes beyond the room the caller gave ([302dd29fd36](https://github.com/nitroos-org/reactos/commit/302dd29fd3667c7c559c598af9f46d780490f1fd))
+- Win32k checks the length and the address of what a user-mode callback gives back before it reads it, at every callback ([eb985178385](https://github.com/nitroos-org/reactos/commit/eb985178385bcbc0dc6ae9b464624d8816e09415))
+- A dashed or dotted line starts its pattern at the first point also when it runs left or up ([a7856eb406b](https://github.com/nitroos-org/reactos/commit/a7856eb406b5f4c8366718f60f2249573966388e))
+- The edit control writes for EM_GETLINE what Windows writes: no terminator after the line in the wide form, and the measured small-buffer and missing-line cases of the ANSI form ([0fb837a0390](https://github.com/nitroos-org/reactos/commit/0fb837a03905f0de90cfd9b9cdac00630c71c0e8))
+- EnableScrollBar disables the same arrows for both bars and the page regions follow their arrow ([46ab48b1eb6](https://github.com/nitroos-org/reactos/commit/46ab48b1eb674066d92490c156e29a604a373747))
+- GetMenuBarInfo takes the user lock exclusive (it can create the system menu of a window that has none yet) and checks the structure before the object ([88f625b4b97](https://github.com/nitroos-org/reactos/commit/88f625b4b97cfa96e75ac585a887aef4aab55118))
+- The combo box answers CB_GETDROPPEDCONTROLRECT with TRUE and the full height of the dropped control ([c880a5edc6e](https://github.com/nitroos-org/reactos/commit/c880a5edc6e0b4337f7a7d104e9d0ef934c212e9))
+- Oleacc serves the elements of the window parts (title bar buttons, scroll bar elements, menu bar items, the system menu item) with the values 10 ([1fd01051ee7](https://github.com/nitroos-org/reactos/commit/1fd01051ee71132ae9bbbf270bf5a6a0509d5869))
+- GetGUIThreadInfo reports the system menu and popup menu modes and the caret flag in menu mode, and no longer leaves the caret flag set after a menu on a thread without a caret ([a853ebf1432](https://github.com/nitroos-org/reactos/commit/a853ebf143260ff09eb428682000854c4f5f6b01))
+- Oleacc gives the standard controls (button, edit, static, list box, combo box, scroll bar) the role, name, state, shortcut, default action and value that Windows 10 gives ([a03c69cff9e](https://github.com/nitroos-org/reactos/commit/a03c69cff9e95b51a8aa02d4b31668294a946a55))
+- Win32k leaves the last error of the receiving thread alone when a sent message arrives for a destroyed window ([18e4b3d5dd1](https://github.com/nitroos-org/reactos/commit/18e4b3d5dd1c24e8e49dc257de06a053345ba35f))
+- Win32k LineTo wraps the end points of a dashed line to 28 bits, and keeps the mouse pointer off the wrapped line ([5b13d0f4f5c](https://github.com/nitroos-org/reactos/commit/5b13d0f4f5c39a318f1b198d141f06d9e25ad9dd))
+- Notepad uses Cascadia Mono as the default font for Armenian again ([cec2418d139](https://github.com/nitroos-org/reactos/commit/cec2418d139566568360c9b2964704085f5902e8))
+- The hidden device window of a graphics device has a message-pumping thread of its own ([254ae703973](https://github.com/nitroos-org/reactos/commit/254ae7039738e4dac7b47648d68a66a7bbb274c9))
+- A process whose own identity the interactive window station refuses gets no private window station (as); crypt32 loads without user32 ([c6f79376171](https://github.com/nitroos-org/reactos/commit/c6f793761714040963f91f2f7b636a9fcce96343))
+- Rpcrt4 TcpNoAuth test does not free the buffer of a failed call on Windows ([23fad5a0051](https://github.com/nitroos-org/reactos/commit/23fad5a0051793f93ff4188453e87e704e62cbe8))
+- Windows.System.Launcher (LaunchUriAsync through the shell for registered URL schemes) and ShellExecute of a name or URL longer than MAX_PATH ([86bde65a1ec](https://github.com/nitroos-org/reactos/commit/86bde65a1ecb6fb336e184db077c663c01742903))
+- The screen is cleared at a desktop switch, so a window that does not erase no longer shows the previous desktop ([0644c850587](https://github.com/nitroos-org/reactos/commit/0644c850587ce56034d2062dce8c32d953ac715e))
+- LineTo with a solid pen fails at the 28-bit coordinate limit, checked against the pen that is selected; the older far-line test agrees ([31189821a92](https://github.com/nitroos-org/reactos/commit/31189821a921d2876496baf10beec435b4ae4758))
+- Themed window captions no longer cut off the descenders of g, j, p, q and y ([21c1fc09f08](https://github.com/nitroos-org/reactos/commit/21c1fc09f08deda370fda6eef7b5d8a126e33341))
+- CreateWindowEx with an atom that is not in the atom table fails with invalid handle ([18f4dac9954](https://github.com/nitroos-org/reactos/commit/18f4dac9954884ece0b064a75dfacf90bdda166b))
+- The LineTo 28-bit limit check is taken out again until the older far-line test agrees with it ([eb959fd678a](https://github.com/nitroos-org/reactos/commit/eb959fd678af2e7db2347d7b81a2d018fcada89e))
+- DeleteIPAddress with a context wider than 16 bits no longer removes another address ([cd38fb30244](https://github.com/nitroos-org/reactos/commit/cd38fb30244608dec85c409443531787798ad54d))
+- LineTo with a solid pen fails with invalid parameter when a point reaches the 28-bit coordinate limit ([230e1611840](https://github.com/nitroos-org/reactos/commit/230e161184099bdf909255df9295475ed0404024))
+- NtGdiPolyPolyDraw last errors and counts ([98b9bf3c9a1](https://github.com/nitroos-org/reactos/commit/98b9bf3c9a154f968fccd8495bec9cba29566b85))
+- CompareString no longer finds a digit of another script equal to the ASCII digit of its value ([08d111fa3fb](https://github.com/nitroos-org/reactos/commit/08d111fa3fbcfe8a6c69dee6227c62e2daadd4c5))
+- NtUserEnumDisplaySettings mode -3 gives the current width, height and frequency ([0cdb0eb41b2](https://github.com/nitroos-org/reactos/commit/0cdb0eb41b215811b36ecdb8ae9eeb29c89657d6))
+- ShowCaret draws the caret at once, so it is back when a paint ends and not one blink period later ([886538896b4](https://github.com/nitroos-org/reactos/commit/886538896b42f3fd28e3a76445964e701dba96cf))
+- A popup that closes a loop of menus or makes a chain of more than 23 popup links is refused ([4c7401c9d02](https://github.com/nitroos-org/reactos/commit/4c7401c9d022abcda36b5308776edd84dd41c083))
+- NtGdiPolyPolyDraw reports an invalid device context before a bad count and sets the measured last errors; NtGdiSelectBrush refuses a handle that is not a brush ([a9eba222d18](https://github.com/nitroos-org/reactos/commit/a9eba222d18679b588d36a001bff8b7dc20efaec))
+- The shell hook flood test counts only messages about its own windows past the limit and logs every other one ([fcb788e4d14](https://github.com/nitroos-org/reactos/commit/fcb788e4d14fdfb1ad04e3fbf7b26fa0f810909b))
+- The kernel walks of a submenu tree are bounded in depth and in number, so a deep chain or a loop of menus no longer overflows the kernel stack ([952f8440ffb](https://github.com/nitroos-org/reactos/commit/952f8440ffbf8c9baf5627a3597a64927ca4c12d))
+- The device tree keeps its reference on a device until its node leaves the tree and its links are read under the tree lock; a keyboard layout file whose data overlaps a rebased pointer is refused ([0a40f78c1e8](https://github.com/nitroos-org/reactos/commit/0a40f78c1e80951d825f7d3bdc700f2b51bc40ab))
+- A fault in a keyboard or mouse hook procedure reaches the unhandled-exception filter like the other hook types ([013864af339](https://github.com/nitroos-org/reactos/commit/013864af33928c65ddb4f6c4dab5b873ee4529a5))
+- FillRgn with a given brush no longer keeps the palette of a DIB section alive (one block leaked per call) ([04070096a86](https://github.com/nitroos-org/reactos/commit/04070096a86eb2a8dcb2d6253b9f671e8cecd18a))
+- The window list of EnumWindows and EnumChildWindows is built without recursion ([ea451bafb65](https://github.com/nitroos-org/reactos/commit/ea451bafb659f43d681c3fb223079f752c3f7d52))
+- A failed compile of the Direct2D built-in shaders is not remembered for the life of the process ([2b16a427af0](https://github.com/nitroos-org/reactos/commit/2b16a427af09f720c61ceabaae96b42a3c0664d5))
+- Unloading dwrite.dll no longer frees the system font collection twice ([91a44c45244](https://github.com/nitroos-org/reactos/commit/91a44c45244e696faf14c5120ee7fe7f2a13c109))
+- Moving a window subtree does not recurse per level ([b5992a0b5f2](https://github.com/nitroos-org/reactos/commit/b5992a0b5f2fdcfc01b0ee5b580408086c7eed3b))
+- A screen DC of a desktop without the input does not read what a program of another such desktop drew ([1703bf77234](https://github.com/nitroos-org/reactos/commit/1703bf772347f78941f797657397fe848db9dc43))
+- NtContinue of a 32-bit context that names only some register groups keeps the SSE registers of the program ([99fac20b280](https://github.com/nitroos-org/reactos/commit/99fac20b28052ed6f9b49203cf378c8233c5bc3f))
+- Card back 1 of both deck sets shows NitroOS art (was the ReactOS logo; display only) ([3be633a8352](https://github.com/nitroos-org/reactos/commit/3be633a8352d6e7c4d9faed3a72fa55e7665e6aa))
+- The font record written to an enhanced metafile no longer carries bytes left on the stack ([9f828969866](https://github.com/nitroos-org/reactos/commit/9f828969866e184479d9797ff1b9b01add979955))
+- The default glyph of a linked font chain is looked up in the face it is drawn with (text in a symbol font measured and drew differently from run to run) ([18bee512b36](https://github.com/nitroos-org/reactos/commit/18bee512b36bf7891c8d4a9fc6da829c46213cc9))
+- A test of the shell hook notifications under a flood of windows ([d62374b0b54](https://github.com/nitroos-org/reactos/commit/d62374b0b54c521b31f85d91a2dba94dcbd80ca0))
+- A fault inside a hook, WinEvent or send-callback procedure called back from the kernel reaches the unhandled-exception filter and ends the process instead of being swallowed or caught by the handlers of the interrupted code ([083f69f0d5f](https://github.com/nitroos-org/reactos/commit/083f69f0d5f419d7efbe11e871c3e1394f105a92))
+- GetPaletteEntries no longer returns the internal in-use mark of a palette entry ([e11318cfe0c](https://github.com/nitroos-org/reactos/commit/e11318cfe0c16187ab5d0c24b8e07867e9c15ca2))
+- The taskbar drops the buttons of windows that no longer exist when the shell hook messages for them were lost ([06f91150f1a](https://github.com/nitroos-org/reactos/commit/06f91150f1a9bfa8b154b0b29c88777ba2f411c7))
+- An owned window keeps its owner while it is destroyed (WM_DESTROY and WM_NCDESTROY see the owner) ([a6402027490](https://github.com/nitroos-org/reactos/commit/a6402027490da3638a73813353912ef7917110ac))
+- Out-of-order data cut at the window edge does not take over a queued FIN (no data accepted past the receive window) ([31dbe37d12e](https://github.com/nitroos-org/reactos/commit/31dbe37d12e17355ee2c4e6d03c9952841800835))
+- The layered data of a window is freed when the window is destroyed ([4ccc91807f0](https://github.com/nitroos-org/reactos/commit/4ccc91807f0c90a3c85740ebb5ec7fe1b520d568))
+- SetPixel for a point outside the bitmap of a memory DC fails instead of reporting a colour ([751b97e99c3](https://github.com/nitroos-org/reactos/commit/751b97e99c3666f7f404adcecdff9660d9676907))
+- The backdrop of a glass window is taken for its new place before the window is moved (a moved glass window showed its own old pixels behind it) ([39c9a688522](https://github.com/nitroos-org/reactos/commit/39c9a6885224a17045853077618e062f3ad6de61))
+- A DIB section put on the clipboard as a bitmap is kept as a copy (another program pasted wrong pixels, or nothing after the owner ended) ([f426bac1f7a](https://github.com/nitroos-org/reactos/commit/f426bac1f7ab12a2e5e860c586b58024e6941356))
+- A system timer message carries a token that names the timer, not the kernel address of its routine, and is taken only if the system posted it (a forged message could run the caret, menu or tracking routine of a window early) ([9e2f8e10b67](https://github.com/nitroos-org/reactos/commit/9e2f8e10b670082ea36d8686f6ea46ee71e39b6a))
+- A DXGI surface whose DC was only read (released with an empty dirty rectangle) keeps its texture instead of uploading it again; a Direct2D DC render target presents a frame faster ([6f68128df4c](https://github.com/nitroos-org/reactos/commit/6f68128df4c9f472c9cbb7a0505bc5845c99e26b))
+- Direct2D: fills into a compatible bitmap render target are held back and drawn together, the colour of a solid fill travels in its vertices, constant buffers are written only on change, draw data goes through one dynamic buffer per render target, and the end of a draw flushes the device context ... ([974f465cdfe](https://github.com/nitroos-org/reactos/commit/974f465cdfec6117ee3d065f84efdcf8317e8d1a))
+- SelectClipRgn and SetWorldTransform start with a hot-patch prologue (a program that hooks them crashed); a file rewritten by an installer patch keeps the access rules of the file it replaces; ITextPara::GetAlignment is implemented ([0fe2b5f4d2c](https://github.com/nitroos-org/reactos/commit/0fe2b5f4d2cc15ab6688431d854788a8352498ed))
+- A folder window no longer leaves its address bar item lists, menu button data and start parameters allocated in the shell ([cb543d4564e](https://github.com/nitroos-org/reactos/commit/cb543d4564ede7b5cf60a024ea76f36c041b9faf))
+- A line position exactly half way between two pixels takes the smaller coordinate; cosmetic user styles with an odd number of segments alternate; a display request for no entries succeeds and the index of a name prefix is returned ... ([a21e1e63e78](https://github.com/nitroos-org/reactos/commit/a21e1e63e78ea4bf15974f4bf46d4fb8eea03b77))
+- A path is widened with fewer allocations and trigonometric calls, and the kept polygon edge buffer is freed when the driver unloads ([a3abdf1e9e3](https://github.com/nitroos-org/reactos/commit/a3abdf1e9e33ea6b321e4dedc8d2f5fe5b021833))
+- The outline of a hollow ellipse drawn with a one pixel pen is a thin curve with the recorded shapes ([f5df50b688b](https://github.com/nitroos-org/reactos/commit/f5df50b688b312768aa96e4e37aa2ca15eed2b36))
+- NtUserLoadKeyboardLayoutEx reads the descriptor of its layout name from user memory once and probes the whole buffer it describes ([c2aa169dc3a](https://github.com/nitroos-org/reactos/commit/c2aa169dc3a3aecb2db7d0e891154ab4f3f5fef4))
+- An account added by NetUserAdd with flags that name no account type stays a normal account, so the display list shows it; SamQueryDisplayInformation clears its output buffer before the call, which failed with an access violation in some processes ([6b77ea6a7b8](https://github.com/nitroos-org/reactos/commit/6b77ea6a7b8a5dc7383a901683a5baf3c038da8e))
+- The segments of the cosmetic dash styles are units of three pixels and a one-segment user style draws and skips alike; a test for lines with a far end point ([594b76d7598](https://github.com/nitroos-org/reactos/commit/594b76d7598e48a0bc3638bb69367d0d71075245))
+- The tray pager fails cleanly when its toolbar cannot be created; a failed display device creation gives the driver back; clipboard data copied for a program is kept and freed with the clipboard's data instead of once per call ([65bff9626dc](https://github.com/nitroos-org/reactos/commit/65bff9626dc1f4484c57a26be28a1f56b49de5c1))
+- Cascadia Mono (SIL OFL 1.1, unmodified) is shipped and is the default font of Notepad; a request for Consolas resolves to it ([267507295ef](https://github.com/nitroos-org/reactos/commit/267507295ef41720950fcbf6ee857446a8472e78))
+- Fa-IR and th-TH dates with an explicit format string use the default calendar; NetQueryDisplayInformation returns users, machine accounts and groups; a tracked menu keeps the foreground, so a menu of another process does not end it ([d2774c67b1e](https://github.com/nitroos-org/reactos/commit/d2774c67b1eed799cdff13ed8a09a5d6fd1bbff0))
+- A failed SetClipboardData frees the clipboard data object again on i386 Release builds (the argument copy moved out of the function, where the compiler had dropped the test) ([a7e87e09f89](https://github.com/nitroos-org/reactos/commit/a7e87e09f895c68418c27f5e32c460d99b11de0a))
+- Wide-pen ellipses, arcs and curves fill in about half the time (the polygon edge buffer is kept between calls), ping -f and IP_DONTFRAGMENT set the flag on the wire, and the ntfsng debug statistics no longer lose updates ([1323624c7c3](https://github.com/nitroos-org/reactos/commit/1323624c7c306dc058128f2ba0761127eddfe163))
+- Win32k frees the window list of a metrics change, the list of a shutdown query and the copy of a debug hook when the thread ends inside the callback ([fb267e53d03](https://github.com/nitroos-org/reactos/commit/fb267e53d0348305309420a917063a0f5fb0885b))
+- Menus of two threads are tracked independently, a hidden glass window takes no snapshot of the screen, and every startup desktop pin of a process is released ([2ee5cd08347](https://github.com/nitroos-org/reactos/commit/2ee5cd083479c9c06aeb729a0420b6f35c5c0198))
+- GDI fixes: a filled shape drawn with a pen of 2 or 3 pixels has no unpainted pixels between fill and outline, ExtTextOut without a rectangle passes none, GetRealizationInfo updates the shared font cache only for a font the caller can lock, an RLE run of 255 pixels is padded correctly ... ([3829dfc2484](https://github.com/nitroos-org/reactos/commit/3829dfc2484f5a16d1c3b025505a6ace5e8beb78))
+- On x64 processors without XSAVE every user thread keeps its own x87 and SSE state across context switches (it was inherited from the thread that ran before, in any process); a test that each thread and process sees only its own floating point state ([3de6789a798](https://github.com/nitroos-org/reactos/commit/3de6789a798de25351ea15c2f4bb6eda3a0cfc39))
+- Disk Management keeps the table places of existing GPT entries when it writes a layout, an ellipse without a pen is filled like on Windows for boxes up to 16384 pixels, Pie and Chord lines end on the ellipse ([c7dcf32cd69](https://github.com/nitroos-org/reactos/commit/c7dcf32cd69a6fb5bada5323b28391f83abab771))
+- Features checks the free space and the memory an entry needs before running its installer and says what is short, the desktop checks saved icon positions against their size before reading them, the PS/2 keyboard driver takes power keys out of its buffer and never reads before an empty buffer ([116af18d67b](https://github.com/nitroos-org/reactos/commit/116af18d67bc136f828eeaf507b38a6c164b740b))
+- The PS/2 keyboard driver keeps keys that arrive while earlier keys are being handed over and no longer writes past a full buffer, certutil -hashfile works and takes an algorithm, the desktop keeps free icon positions and the Auto Arrange choice ([99a5a92fa3a](https://github.com/nitroos-org/reactos/commit/99a5a92fa3a9d80712adf1a19d20789fc225c964))
+- A translucent popup shown again (Firefox panels and menus) shows what is below it instead of black, and a glass or layered window on a desktop without the input takes no picture of another desktop ([39fb1a62281](https://github.com/nitroos-org/reactos/commit/39fb1a62281c3fd18e92ad0346cd8962b73eae30))
+- Small visible fixes 2 (the Start menu no longer leaks fonts per use, net stop takes /Y and display names, the welcome screen hides the install topics off a CD, the first-start installer leaves a program the user installed elsewhere alone) ([3d1d426690d](https://github.com/nitroos-org/reactos/commit/3d1d426690d0e79a30f9e81b021fdacb0934af35))
+- A program that needs the browser engine when it is not installed gets an offer to install it (the Adobe download manager showed a blank window on a default install) ([c141b51027d](https://github.com/nitroos-org/reactos/commit/c141b51027d73deebf1c1f4b1fb5fcd8b795ba5f))
+- The Windows 10 compatibility layer reports the build of the system itself (an installer started from Firefox was told build 18362 and refused to install) ([355f5d68464](https://github.com/nitroos-org/reactos/commit/355f5d68464b8a50f52300ffd705577c5e07f988))
+
+</details>
+
+<details><summary>Console/csrss (46 fixes)</summary>
+
+- Console: seven behaviours (history limits, history shrink, negative window origin, window size at start, buffer raised to the window, recall position, read region outside the buffer) ([fa4cf7b1c06](https://github.com/nitroos-org/reactos/commit/fa4cf7b1c06bb25185ccba7af3d00aa2716dbb97))
+- Consrv: an ANSI console read ignores initial characters, with a kernel32 test ([255fc8e2ab9](https://github.com/nitroos-org/reactos/commit/255fc8e2ab90bed602a4270384c8ed49614e59e2))
+- Cmd: a parse error in a batch file names the token left over and stops cmd /c (measured on Windows 10) ([7f759327439](https://github.com/nitroos-org/reactos/commit/7f75932743906b421ebb3bd83e4ff3ca307f48df))
+- Consrv: the command history position stays on an entry and the count of history buffers is exact ([8ea4d67a5ac](https://github.com/nitroos-org/reactos/commit/8ea4d67a5ac34ede0ae4f6b9b7a9b3c98db7adda))
+- Cmd: call with a first token that is not a command ([16f87c4d74b](https://github.com/nitroos-org/reactos/commit/16f87c4d74b1ce1093b49920f94529fd01eee46e))
+- Cmd: a quoted directory in PATH is found, and call runs a program of that name before the internal command ([f11bfab6e6b](https://github.com/nitroos-org/reactos/commit/f11bfab6e6baa1e4c3b23aa126bacdde947c2a23))
+- Cmd: move decides other volume by the volume of the target path ([9d4cfae22d4](https://github.com/nitroos-org/reactos/commit/9d4cfae22d47685cc8c42823b295c44bfdba7888))
+- Cmd copy keeps the destination file until the copy has succeeded ([9603bf1853f](https://github.com/nitroos-org/reactos/commit/9603bf1853fc3a80c44859d1df88d1afd76835b1))
+- Mode: set and show the console size when the output is redirected ([0ffb2280778](https://github.com/nitroos-org/reactos/commit/0ffb228077845039d2331d086b0d205af3607ab9))
+- Cmd: dir column list with names wider than the line adds no line ([e47ea82fa3c](https://github.com/nitroos-org/reactos/commit/e47ea82fa3c83414d256998f7a1ad68fdfc3fb32))
+- Cmd: dir wide list and dir /s groups, the copy question and joined copies ([90aef7630ea](https://github.com/nitroos-org/reactos/commit/90aef7630ea99d83fa28a02da82c7d2b739ad198))
+- Cmd: move does not move a directory to another volume and keeps what is at the destination ([9bfa2ad5585](https://github.com/nitroos-org/reactos/commit/9bfa2ad55853a1dbec03803fdaeced93e9d935e1))
+- Cmd: copy with joined parts and a destination that is one of them, dir footers per directory, blanks of a pipe side ([474dfc97110](https://github.com/nitroos-org/reactos/commit/474dfc971104afea0409637b8f5df9129ca3ddf0))
+- Cmd: move says how many files it moved and why one failed, dir looks at every entry first and says File Not Found once ([bbc6b0f93a7](https://github.com/nitroos-org/reactos/commit/bbc6b0f93a725b3c9284fc86b3a4719df0292506))
+- Cmd, find: type and find of UTF-16 text, dir and move of a path that is not there ([eed592f6963](https://github.com/nitroos-org/reactos/commit/eed592f6963a72e3d9d5453f79af8360f58d65f6))
+- Cmd, more: line ends of more, ASCII mode of a joined copy, copy onto a read-only, hidden or system file ([977ce11d24a](https://github.com/nitroos-org/reactos/commit/977ce11d24a8c0daff02c02700ae7653ae93eaa7))
+- Cmd, more: copy, more and type of a file with a locked byte range, a missing or a held part ([011ebca0f49](https://github.com/nitroos-org/reactos/commit/011ebca0f4930e314338965bb445dc4c266a1a4b))
+- Cmd: type reports a read that fails part-way ([8460ee2c910](https://github.com/nitroos-org/reactos/commit/8460ee2c910a223b9eed24b8c3da99fd0477dc0b))
+- Cmd: FOR /?, IF /? and REM /? can be followed by an operator ([f75d28abc43](https://github.com/nitroos-org/reactos/commit/f75d28abc439853bb58c32107ddc111cd475ae25))
+- Cmd: the help of the built-ins ends with exit code 1 and leaves ERRORLEVEL alone; SETLOCAL /? and ENDLOCAL /? print a help text ([3d4696ae39b](https://github.com/nitroos-org/reactos/commit/3d4696ae39b686d4364f8107aae3d5711bf5839b))
+- Cmd: CD /?, CHDIR /? and POPD /? end with exit code 1 ([7eec817e949](https://github.com/nitroos-org/reactos/commit/7eec817e949e10deb93324ce25bcfd0a5fe1c95a))
+- Cmd: PUSHD /? ends with exit code 1 ([0fc80592fbc](https://github.com/nitroos-org/reactos/commit/0fc80592fbc9e5feeceead44e11ee9d56a58ac6d))
+- Cmd: cd with a quoted empty name followed by blanks prints the current directory, pushd refuses a slash outside quotes ([980382a9614](https://github.com/nitroos-org/reactos/commit/980382a96147464d69c1e408e64b6744bb1cb008))
+- Cmd dir labels junctions, directory symbolic links and file symbolic links by their tag and shows where they point ([edd4385c2f8](https://github.com/nitroos-org/reactos/commit/edd4385c2f8f068cd0343a130f11e3bb7e9610f6))
+- The console keeps the buffer width a program set right at its start, and paints and copies take only cells inside the screen buffer ([1dd57e0e327](https://github.com/nitroos-org/reactos/commit/1dd57e0e327629cdb76998917cdd8b883c510262))
+- The console raises its window events (caret, region, simple update, scroll, layout, start and end of an application) to WinEvent hooks while a hook is installed ([9b559b67b02](https://github.com/nitroos-org/reactos/commit/9b559b67b02e04405029cba7f98c43bf4f92c2f2))
+- The console re-wraps its text when the buffer width changes and the buffer follows a narrower window; a width a program sets is kept ([dbd15c9929e](https://github.com/nitroos-org/reactos/commit/dbd15c9929e6399075ce64af87ba5df66e00e338))
+- The console fills with full-width characters: two cells for each, none across a row end ([d59c0bb8b09](https://github.com/nitroos-org/reactos/commit/d59c0bb8b09a4c09126fe9e7d7669fe5b75ba192))
+- The console screen buffer width follows the window when it gets wider, with one resize event ([634a48afbee](https://github.com/nitroos-org/reactos/commit/634a48afbee082aa320bd113e5804955eec3dcb0))
+- Console full screen keeps the display mode; the screen buffers and the window follow the screen with one resize event each way ([dafa88ed488](https://github.com/nitroos-org/reactos/commit/dafa88ed48833d033f0345549bded9d53f8bd43c))
+- A console cell write that starts outside of the screen buffer fails with ERROR_INVALID_PARAMETER ([80e7f2294d9](https://github.com/nitroos-org/reactos/commit/80e7f2294d9a4abfc639b2dc9d90c33a5e75abe1))
+- A console write of any size writes all of the text or cells; a two-cell character moves the column by two in the console server ([2e2cb923a71](https://github.com/nitroos-org/reactos/commit/2e2cb923a717b492558f803b72fe22d42999a56c))
+- A console read or write with a buffer the caller cannot use fails with ERROR_NOACCESS, without an exception; a refused read takes no input ([343f5bfe836](https://github.com/nitroos-org/reactos/commit/343f5bfe8366d03f4083c3f4f4b4bed5fd057411))
+- A 32-bit program reads 64 kB and more from the console; a faulting caller buffer no longer leaks the transfer buffer ([2cbd22a241c](https://github.com/nitroos-org/reactos/commit/2cbd22a241c0ec6fdf592f0bb6329e3a8ebb3299))
+- Console handles are backed by a waitable object, so a program may wait on its default standard input; handle-list test follows the measured behaviour ([9b43756c67c](https://github.com/nitroos-org/reactos/commit/9b43756c67c6a31228c4a4de423cd6fe6759e9e6))
+- A console read with a buffer of 64 KB or more returns what fits instead of failing with error 8 ([705dc446da0](https://github.com/nitroos-org/reactos/commit/705dc446da0608e7d48c27092ef3e1633d3d0f70))
+- Cmd start /min passes the minimized-without-focus show value and start without a switch sets no show flag ([2c3c52005be](https://github.com/nitroos-org/reactos/commit/2c3c52005be110adada9f6cfb85452650a427b88))
+- Cmd dir ends with exit code 1 when nothing matches and accepts /A:L ([43e060a74b0](https://github.com/nitroos-org/reactos/commit/43e060a74b0423b8df6566c3739448a6d73532a9))
+- The view of a console is never larger than the largest console window it reports (a cold-start race on small screens made the first resize back fail) ([bf1337b5a0a](https://github.com/nitroos-org/reactos/commit/bf1337b5a0a023efc15c89bf8b56bd0530edcbf3))
+- The SetConsoleWindowInfo test restores the starting window within the largest window the console allows ([c4ffb9c6f9e](https://github.com/nitroos-org/reactos/commit/c4ffb9c6f9eb19d6d09509a28a00eb6d4ac5dcfa))
+- SET /P and the other line prompts of cmd read one line of a redirected input and stop at its end (a second SET /P of the same file saw nothing) ([41095f793d0](https://github.com/nitroos-org/reactos/commit/41095f793d0d50d6c6a95606c63d60aa0f163aca))
+- The console driver carries the requests of a console between its clients and its server, so a program started with a pseudoconsole gets a console of its own served by its host; with the limits and refusals of its design ([43c3b0d62f2](https://github.com/nitroos-org/reactos/commit/43c3b0d62f2556363f9bf6ee248156d0c5279774))
+- My Computer gives a drop target that refuses every drop; a boot entry that was copied and whose path alone was edited starts the partition its path names; a console switched to full screen on a display with a single mode covers the screen ([c56bf3b92a3](https://github.com/nitroos-org/reactos/commit/c56bf3b92a38c07e297a61ee1870fb78738a7e68))
+- The LocalService and NetworkService profiles are created below ServiceProfiles in the system directory, an expandable Path value of the user environment key is expanded before it is added to the environment, and a console logon gets HOMEDRIVE and HOMEPATH ([c1120d13a9c](https://github.com/nitroos-org/reactos/commit/c1120d13a9cfdf89048c82d6e1db399e91bb8147))
+- A pseudo console wider than 120 columns and lower than 30 rows starts (the VS Code terminal in a maximized window), OpenFileById opens files by identifier, a compatibility layer of the database is not passed on to child processes, ExtCreateRegion with a transform gives the right shape ([d9c2f580c98](https://github.com/nitroos-org/reactos/commit/d9c2f580c985eaf0244614b97f6c1182c18372ea))
+- Small visible fixes (the feature manager runs without a console window during Setup, the 32-bit About box has its banner and owner, type-ahead in a very large folder, "1 file found", a stretched wallpaper is remade after a display mode change) ([ff00f251d14](https://github.com/nitroos-org/reactos/commit/ff00f251d1412e2f153ea4077783044f769c54dd))
+
+</details>
+
+<details><summary>WoW64 (26 fixes)</summary>
+
+- Wow64win: CallNextHookEx of a WH_CBT create hook passes a record without a CREATESTRUCT on ([e5154c08ced](https://github.com/nitroos-org/reactos/commit/e5154c08cedd92431bb27c048edb6d2e676a2e9d))
+- Rtl, wow64: Debug builds print no line per activation context call and one line per failed WoW64 service and status ([997c8b7aa74](https://github.com/nitroos-org/reactos/commit/997c8b7aa74829239c620e35acc8c7567eb07f72))
+- Ntdll, ntoskrnl, wow64: NtSetInformationVirtualMemory and three more Windows 10 services and exports, statuses ([4930be701bf](https://github.com/nitroos-org/reactos/commit/4930be701bfd1ad12956a22cf63e2b295fb61cc4))
+- Win32k carries the buffers of control messages to a window of another process as kernel copies, also in the query loop of BroadcastSystemMessage, and refuses the ones it cannot carry; BroadcastSystemMessage works from a 32-bit process ([d32838a7370](https://github.com/nitroos-org/reactos/commit/d32838a7370eb9881c8626a063af35ed41ede485))
+- WoW64: CallNextHookEx from the last WH_CALLWNDPROC or WH_CALLWNDPROCRET hook of a 32-bit thread works instead of failing with error 120 ([63517e20aaf](https://github.com/nitroos-org/reactos/commit/63517e20aaf7caebf6ae4f3311ad609826e10e31))
+- SysWOW64 gets the 32-bit builds of thirteen command-line tools that Windows has in both system directories ([92833d24e3f](https://github.com/nitroos-org/reactos/commit/92833d24e3f7d5af481fb2557d66edad40b73e60))
+- 32-bit processes can query eight more system information classes that hold no pointers (they were refused as not supported) ([0049e4d9199](https://github.com/nitroos-org/reactos/commit/0049e4d9199db03f4719b0d36bb4a77385a7de5b))
+- A 32-bit program can call the three object audit alarms and the device wake up services ([30df3612cf6](https://github.com/nitroos-org/reactos/commit/30df3612cf6ba576a3a3c2b90cdd458607a7460d))
+- The 32-bit winmm test program is on images with SysWOW64 ([48df46762f5](https://github.com/nitroos-org/reactos/commit/48df46762f59e0f50b887b577b7708edccca3cd8))
+- A 32-bit program sees and plays the wave, midi and mixer devices of the 64-bit system; ACM codecs are registered (the enumeration of Drivers32 stopped at the first longer name) ([f62eb55d1e0](https://github.com/nitroos-org/reactos/commit/f62eb55d1e0d70fdf0b721ee3f5a7f831272a773))
+- The wow64 test programs are real 32-bit programs in the amd64 image; a 32-bit caller can list the process ids of a job and query open subkeys in its registry view; test corrections ([399c43aabbb](https://github.com/nitroos-org/reactos/commit/399c43aabbbdf956d04cae1943fa17589d698f35))
+- A 32-bit program can call thirteen more system services (execution state, system time, power state, UUIDs, process and thread walkers, firmware variables, audit alarms) ([09cc5828e8b](https://github.com/nitroos-org/reactos/commit/09cc5828e8b2489f4488596a18f924ab2f86aaf0))
+- Ten more process and thread information classes answer a 32-bit program with the status ([fda0d2e61af](https://github.com/nitroos-org/reactos/commit/fda0d2e61afd9945520cb4bda3ab88c19e3eb7c0))
+- A 32-bit thread that overflows its stack at the commit limit gets the stack overflow exception too ([9233c908322](https://github.com/nitroos-org/reactos/commit/9233c90832228ba1c0e9c1419dfab5ec647dcf64))
+- A 32-bit rundll32 given a 64-bit dll hands the command line to the 64-bit rundll32 ([9f235ba6d37](https://github.com/nitroos-org/reactos/commit/9f235ba6d377853d97e81791dc4ffed69221281a))
+- Context requests of 32-bit threads are answered during exception, APC and callback transitions, and a context write is no longer half applied on the exception exits ([236ea40415d](https://github.com/nitroos-org/reactos/commit/236ea40415d910ba521e5082e4b5f8791789912a))
+- A 32-bit program fails to start with a bad-image status on a system without the 32-bit system files instead of ending silently ([9dd404e78c7](https://github.com/nitroos-org/reactos/commit/9dd404e78c7f15d540f4b91f689f718f3f580c63))
+- Context requests of 32-bit threads are answered in more states (a running thread is asked again for a bounded time instead of being refused; a write at the start of an exception delivery goes into its frame) ([d3a8ec5fb7e](https://github.com/nitroos-org/reactos/commit/d3a8ec5fb7ece3951e982c2232fe3da7a8ff48ac))
+- A 32-bit process does not load a DLL of another machine (WoW64 loader checks the machine itself) ([2b35955caf0](https://github.com/nitroos-org/reactos/commit/2b35955caf061cb08c7c7bd1cad46f67e8d890f3))
+- SetWinEventHook works for 32-bit programs on the 64-bit system (the call failed with error 120) ([dac19388402](https://github.com/nitroos-org/reactos/commit/dac19388402ef5a27a8bbb511f8eaf29bc79aae2))
+- A process may hold many more pending service notifications (the old limit of 256 stopped programs that watch every service); a 32-bit program can set a thread ideal processor with a processor group ([dcf91078b83](https://github.com/nitroos-org/reactos/commit/dcf91078b833401f15529af745b84b404dcaa2f8))
+- The debug API test debugs a 32-bit program from a 64-bit debugger and expects the measured event sequence at the end of a process ([e22310550a3](https://github.com/nitroos-org/reactos/commit/e22310550a3e6dbdfa8307b33151b0484f3084d3))
+- I386 GCC Release code is built with -fno-tree-dce, so the compiler no longer removes tests of call results that follow an exception-handling block (the 32-bit programs and libraries of the 64-bit system included) ([2f0017bb372](https://github.com/nitroos-org/reactos/commit/2f0017bb372c9d46505dc6ba24e0eb09c6c0d81d))
+- An accepted socket reports only FD_WRITE to WSAEventSelect; a 32-bit thread that has not run reads the selectors of the 32-bit environment; a plain WMI class read returns the ValueMap qualifiers ... ([f1ace5d29da](https://github.com/nitroos-org/reactos/commit/f1ace5d29da2e1b11f913f2fd8323f417836b8c7))
+- A thread of a 32-bit program reserves 384 KiB instead of 1 MiB for its native stack, so a 32-bit program can create about a quarter more threads ([38cf0337556](https://github.com/nitroos-org/reactos/commit/38cf0337556761d2da67d67e83bdf1ad9e6ed8e8))
+- Delta patches of 32-bit programs apply (code walk and relocation table), and the installer does not patch files it did not write (the Adobe Acrobat Reader package installs) ([0b6087a75ad](https://github.com/nitroos-org/reactos/commit/0b6087a75adc6529129fef282f9696206c44f929))
+
+</details>
+
+<details><summary>Networking (55 fixes)</summary>
+
+- Ws2_32 test: the loopback echo row allows the two chunks its counters are read apart (test only) ([90319c9dcac](https://github.com/nitroos-org/reactos/commit/90319c9dcac6d1ecfb8594ebb12a614d95838708))
+- Afd: a reset that fails the window send is reported when no receive is posted ([5a9d9ae6db8](https://github.com/nitroos-org/reactos/commit/5a9d9ae6db8f0c7f14bafd565b0e9ed30be753c6))
+- Afd: the connect of a ConnectEx outlives the thread that issued it; a completion without the socket lock keeps its request ([34ccd8c45ba](https://github.com/nitroos-org/reactos/commit/34ccd8c45ba25c4dcf6d2de4362785c78be05a51))
+- Afd: a connection that failed is writable also when its send buffer was full ([796fc56b5b0](https://github.com/nitroos-org/reactos/commit/796fc56b5b0adff88dbd11c84841cba7e5fd2d75))
+- Afd: a blocking send that fits the send window completes at once; TransmitFile still completes when its data is delivered ([1a338018788](https://github.com/nitroos-org/reactos/commit/1a3380187886c653597d09b8ccbc8a7155d3f42c))
+- Afd: the receives of a stream socket belong to no thread, so a socket keeps receiving after the thread that read, accepted or connected ends ([296c5316b3c](https://github.com/nitroos-org/reactos/commit/296c5316b3c27e517ef3ce68bde3f50f80a1025a))
+- Tcpip: data inside an announced window is taken until the receive memory limit; test of paused readers on many loopback connections ([b8274f213db](https://github.com/nitroos-org/reactos/commit/b8274f213db94bcac337c8513957242bda5e555f))
+- The bytes of a stream send reach the peer when the sending thread ends or the socket is closed right after the last send ([4044932d6e8](https://github.com/nitroos-org/reactos/commit/4044932d6e812591e20bd1aa777d24acd753455e))
+- Each adapter sends its DHCP messages through that adapter (IP_UNICAST_IF for IPv4 datagram sockets) ([f7e967b4d63](https://github.com/nitroos-org/reactos/commit/f7e967b4d63bd3326679a90b8ecff6413e493620))
+- The manifest the deployment writes is tied to the signed one, which opens packages with services and firewall rules to an elevated administrator ([b3e3517bc68](https://github.com/nitroos-org/reactos/commit/b3e3517bc68499b2f079f2e525421f901171de90))
+- A local RPC call from a thread at identification or anonymous level fails at once instead of waiting until the server stops ([84b3c299ad6](https://github.com/nitroos-org/reactos/commit/84b3c299ad64d10bd69adada55d4536585ea53cc))
+- RPC calls with Negotiate: a complete security exchange is required before a caller counts as authenticated; own credentials to another machine use raw NTLM ([7d62e786aed](https://github.com/nitroos-org/reactos/commit/7d62e786aed2d4ce9bb7c405a3ab16ea4a537193))
+- Windows.Web.Http.HttpClient over WinHTTP (cancel and close races, redirect header handling, hostile servers) ([73e54db4088](https://github.com/nitroos-org/reactos/commit/73e54db40885b25e141b6a2e425f1e6c80f8d2f4))
+- A socket structure stays alive while a call or a request uses it; a call blocked on a socket that another thread closes or cancels ends ([1b49db31a43](https://github.com/nitroos-org/reactos/commit/1b49db31a43c4d3a15422ed8c3e4192cb99ff6b8))
+- A blocking recv ended by CancelIoEx fails with WSAEINTR; overlapped receives keep WSA_OPERATION_ABORTED ([d85b4765e0f](https://github.com/nitroos-org/reactos/commit/d85b4765e0f71ff50f044606f091fd132cdf6ada))
+- WinHttpWebSocketCompleteUpgrade without a connection fails with ERROR_INVALID_OPERATION ([4e6c30ae6e9](https://github.com/nitroos-org/reactos/commit/4e6c30ae6e9bab10cb704b53c1d8e2c0d9281b7e))
+- Closing a WinHTTP request or websocket handle ends a call another thread is blocked in, without closing the socket under that call ([d1b861eb8f0](https://github.com/nitroos-org/reactos/commit/d1b861eb8f02b61514062d6b9a8965ea88df808f))
+- The RPC server over TCP accepts IPv6 clients and Windows-style binds, and refuses callers without authentication unless the interface allows them ([d60a85941df](https://github.com/nitroos-org/reactos/commit/d60a85941dfba84e5ba4d9551b55e0ee3a396431))
+- A network redirector that reports more bytes than the caller's buffer holds fails the request instead of passing the count on ([762c934aaa4](https://github.com/nitroos-org/reactos/commit/762c934aaa4f923a0c2884d19baa7553e3396206))
+- The interface name functions of iphlpapi return the error codes the existing test expects, as confirmed on Windows ([8a43d71d0a3](https://github.com/nitroos-org/reactos/commit/8a43d71d0a31e45c92898be7009ac97cefa9f400))
+- Name lookups follow long CNAME chains, ask a truncated reply again over TCP and give at most 8 aliases ([597782014c2](https://github.com/nitroos-org/reactos/commit/597782014c2859c7f547e487eff0a791a7f3c7e1))
+- DnsQueryConfig gives the server list, the host names and the primary domain ([e07c51f6ba9](https://github.com/nitroos-org/reactos/commit/e07c51f6ba962de02a06e6421dec90d45d7b7a1f))
+- The IPv6 privacy and identifier settings are kept where Windows keeps them ([4eadc48d80d](https://github.com/nitroos-org/reactos/commit/4eadc48d80d2295a07cb28ebfb1201bd20aec12e))
+- TCP bounds the memory queued for unread received data, and a waiting receive admits only data in order ([b4211d644e0](https://github.com/nitroos-org/reactos/commit/b4211d644e040666ba3b3a37621616761a4ed4e4))
+- An authentication length larger than its fragment is a protocol error and no longer a huge allocation ([7df156ce8f2](https://github.com/nitroos-org/reactos/commit/7df156ce8f2f545cdc43b6042b3da09c04b38aaa))
+- The RPC server checks that a bind context element lies in the packet before reading its count ([79d3ea704be](https://github.com/nitroos-org/reactos/commit/79d3ea704bef00a3945e8105d82634ab2477d3e8))
+- The RPC client reads the lengths of a bind_ack only from a buffer that holds them ([3a8738638c6](https://github.com/nitroos-org/reactos/commit/3a8738638c6f757db30c8274cbb6a8ee51021f49))
+- The schannel client offers the certificate of its credential when the server asks for one (RSA key used through its provider) ([14dbc09f00d](https://github.com/nitroos-org/reactos/commit/14dbc09f00dbf5c455f04481b5eca80309df85ba))
+- Setting only the IPv6 DNS servers in the connection properties keeps the other manual addresses and routes ([c9e03f7eec8](https://github.com/nitroos-org/reactos/commit/c9e03f7eec84a6d18dc1f8ec7a7fbae987b4595b))
+- The constant IPv6 switch of the network stack and every reader of it are removed ([2b90cbbe4b7](https://github.com/nitroos-org/reactos/commit/2b90cbbe4b7c17fb308d432a783e3db15fe2ed8f))
+- An RPC named-pipe listener whose next pipe instance could not be made tries again ([89f220db213](https://github.com/nitroos-org/reactos/commit/89f220db213a3e3f43acadc66f117fe4cab0428f))
+- A bind to port 0 passes over a port only when many TIME-WAITs ended on it ([06ebd625c0d](https://github.com/nitroos-org/reactos/commit/06ebd625c0dde0c01f8ed834496a63c9b59b9bdb))
+- Five socket changes (connect context after a failed connect, IPv6 multicast interface index, AcceptEx address areas on IPv6, IPV6_V6ONLY on an IPv4 socket, the ConnectEx test without an adapter); each is its own merge inside ([4d89ce54302](https://github.com/nitroos-org/reactos/commit/4d89ce543027e5e1cecbb7589320285982467db3))
+- Revert the exact TIME-WAIT count per remote port: the IPv6 ephemeral port row fails with it ([1e832264857](https://github.com/nitroos-org/reactos/commit/1e832264857895beeb18f00c5d5383fea3525e0a))
+- The count of TIME-WAIT connections per remote port is exact (a saturated count could never go down again) ([1d991e7d6fb](https://github.com/nitroos-org/reactos/commit/1d991e7d6fbe1b54ac8bca2148029003dceb4284))
+- A local RPC connection that the endpoint refuses fails at once with access denied (a sandboxed client looped for ever at full CPU) ([3ef64868815](https://github.com/nitroos-org/reactos/commit/3ef6486881571ccd1bbc8291f5c4c482f7696316))
+- A socket bound to port 0 no longer gets the port of a server whose clients have just used up the port range (every connect to a new server on it failed with address in use) ([f442a69dc09](https://github.com/nitroos-org/reactos/commit/f442a69dc0941fde144cc825c6ebf7717887b864))
+- Connections of an IPv4 address that is removed from its interface end instead of going on sending from it ([66d32387b3d](https://github.com/nitroos-org/reactos/commit/66d32387b3d399919558f5074d808e9a4d8a3f05))
+- Urgent bytes reach the owner of a TCP socket before the data or the end of the stream behind them; senders the full loopback queue refused are let in by how long they waited ([5f21a074a2b](https://github.com/nitroos-org/reactos/commit/5f21a074a2b5bff226e5561e178e987be7009018))
+- A stream socket closed right after its last send still delivers every byte: the closed socket is kept until the transport has taken its send window, for a bounded time and a bounded amount in all ([d4025f83c3e](https://github.com/nitroos-org/reactos/commit/d4025f83c3ef32cbc1e238c2c7c073c904ea38da))
+- Widl reads implicit_handle and strict_context_handle from an ACF file and the RPC stubs are rebuilt when the ACF changes; the event log interface uses strict context handles ([43e68c45dfe](https://github.com/nitroos-org/reactos/commit/43e68c45dfe90c64d761dfa4e36d247aad96ff46))
+- Select reports a socket writable by its send state only, and a send that cannot wait takes what fits into the send window while the transport holds an earlier send ([bbd9dca42fe](https://github.com/nitroos-org/reactos/commit/bbd9dca42fe2c48240ae6ae2e9f0ca896516e79b))
+- A sandboxed local RPC server serves its next clients: the RPC runtime makes the further instances of an endpoint pipe through a server end it keeps, which only the process that made that server end can do ([058ef5e9a44](https://github.com/nitroos-org/reactos/commit/058ef5e9a449a585cf00ec39521c18a8f057d24b))
+- Two fragments of one datagram handled on two processors join one reassembly instead of starting two that never complete; debug information maps the resolved source and build directories too ([2bb9c8105c9](https://github.com/nitroos-org/reactos/commit/2bb9c8105c90cb97a1eacbf9ff215da7006443de))
+- A do-not-fragment echo request larger than the loopback MTU is answered over the loopback interface; SetForegroundWindow fails while another thread of the same process tracks a menu, so the menu stays open ([fa4f7dc27c0](https://github.com/nitroos-org/reactos/commit/fa4f7dc27c0fceb7c9303eef10c6d88b84ea3bc6))
+- SetServiceObjectSecurity works on a handle of the service control manager; LocalService and NetworkService services get no HOMEDRIVE and HOMEPATH and NetworkService is named as the computer; the profile folder of LocalSystem is created for SYSTEM and the Administrators only ([70d72f9ff90](https://github.com/nitroos-org/reactos/commit/70d72f9ff90e285969dc9b83d70ac47206ff70ca))
+- The RPC server stub frees the block it allocates for a reference to a range-limited value, so the Plug and Play service host no longer grows with every device property read; a test remounts a UDF image 100 times ([6ff5c1e4c5b](https://github.com/nitroos-org/reactos/commit/6ff5c1e4c5b27190b053a9b333bb725e5f798e19))
+- A job reports its last process only after the address space of that process is released, so a waiter on the completion port can delete the image file; the socket test waits for a refused connect before it polls ([c38b1f785d5](https://github.com/nitroos-org/reactos/commit/c38b1f785d52f5f60ccbb4db9b1a27da7e7ae9c1))
+- A connection that a WSAAccept condition function refuses is reset and closed instead of staying queued ([a3c6ffedc5e](https://github.com/nitroos-org/reactos/commit/a3c6ffedc5ea8ba9bef01e73eaac90dd9834b4ee))
+- Dates of fa-IR and th-TH are shown in the Persian and the Thai Buddhist calendar, and a queued connection is shown to one accepting thread at a time so that a WSAAccept condition function runs once for it ([fd06eabb38c](https://github.com/nitroos-org/reactos/commit/fd06eabb38c25780bcc40c4b834559e1a06074a0))
+- A process started on a desktop keeps that desktop when its parent closes the handle right after the start, an IPv4 address is probed for three times before it is announced at link up and when it is set, the main thread of an IL-only program reports the start address it really starts at ... ([5be8e768cd1](https://github.com/nitroos-org/reactos/commit/5be8e768cd134149cf7b85290b882c681d2393a4))
+- Several threads that accept on one listening socket each get a connection of their own: the driver offers a queued connection to one waiting accept, and an accept whose connection was taken asks for the next one instead of failing with a network-down error and leaving the connection unaccepted ([8a306875f40](https://github.com/nitroos-org/reactos/commit/8a306875f405d85db714f8858e3766b77868d254))
+- The page free list order flag is read once per insert and a checked build verifies the colored list counts, the socket provider closes the handles a failed create or accept held ([44e60c8b6bc](https://github.com/nitroos-org/reactos/commit/44e60c8b6bc9315a9c4d2572d95f5390bc0084c2))
+- TCP queues an out-of-order segment behind the last one without walking the whole queue (a flood of small out-of-order segments is about 19 times cheaper), with the same trimming to the receive window as the walk ([2de93696f55](https://github.com/nitroos-org/reactos/commit/2de93696f553a8df77cda7e40de63b5291b8b9bc))
+- Explorer no longer crashes when the address autocomplete list is rebuilt while it is being read, netstat -s and -e show real IPv4, ICMP, TCP and UDP counters, the program is named NitroOS Explorer in its version resource ... ([a20984c91f6](https://github.com/nitroos-org/reactos/commit/a20984c91f63c66d89b42c8aa279f167dc944c37))
+
+</details>
+
+<details><summary>Audio/multimedia (3 fixes)</summary>
+
+- The audio compression manager no longer writes past the stream header of a 64-bit caller; the MP3 codec refuses a suggestion with the same format as the source ([803822a3d74](https://github.com/nitroos-org/reactos/commit/803822a3d744b11f49aa82d08788d3ef21ed64ad))
+- Avrt exports AvTaskIndexYield on 64-bit with the measured failure results ([280ff9bd33e](https://github.com/nitroos-org/reactos/commit/280ff9bd33eb4dc19d442f9a0bf982fd7281ca18))
+- Small fixes measured against Windows: AvRevertMmThreadCharacteristics closes a plain handle it is given, SetProcessDEPPolicy fails with ERROR_NOT_SUPPORTED in a 64-bit process, sin and cos keep the sign of a negative zero and of a NaN on processors without FMA3 ([0d5ad62b44d](https://github.com/nitroos-org/reactos/commit/0d5ad62b44dc6a4975c2846e9dc6bad86d53b612))
+
+</details>
+
+<details><summary>Storage/USB/PnP/drivers (28 fixes)</summary>
+
+- Cfgmgr32: SwDeviceCreate and SwDeviceClose exports that refuse with a documented result ([42f1aeb9d65](https://github.com/nitroos-org/reactos/commit/42f1aeb9d65a194604bcbad0eef428d7600d029d))
+- Kernel32: a copy that does not fit on the volume leaves the existing target file as it was ([58a55732784](https://github.com/nitroos-org/reactos/commit/58a5573278418e4bf4d83fa08ccc789a78260f93))
+- Io: a driver is legacy only for the devices its DriverEntry created itself ([e5d75446281](https://github.com/nitroos-org/reactos/commit/e5d75446281e90cac53cef9f0be1d1e01418df31))
+- GetVolumePathName follows a junction or directory symbolic link to another volume and answers small buffers ([70137ef7ee7](https://github.com/nitroos-org/reactos/commit/70137ef7ee71ee140f234599e065af7b331cbc45))
+- The file system marks the volume for repair where an error path leaves metadata inconsistent, and frees an MFT record whose inode allocation fails ([97de142083c](https://github.com/nitroos-org/reactos/commit/97de142083c41513c8e68f2a09c43eca0308b2ae))
+- The volume check reports and repairs MFT bitmap bits set past the end of the MFT, which the Windows check reports ([aa19981536b](https://github.com/nitroos-org/reactos/commit/aa19981536b395c4a491562b0e78a786515468d9))
+- Virtdisk exports CreateVirtualDisk and answers that it is not supported ([5f2a278f678](https://github.com/nitroos-org/reactos/commit/5f2a278f678fbed1af4eab3cd7adb6a0ef78bbad))
+- Diskpart assign of a letter another volume holds fails with its own message and error level ([c13c57ad8f3](https://github.com/nitroos-org/reactos/commit/c13c57ad8f3b7e6bc90388d50381b449ecf4262c))
+- Diskpart assign gives a letter to the volume of a disk cleaned and formatted again and again ([84dcf5dd384](https://github.com/nitroos-org/reactos/commit/84dcf5dd384d43fb77d56ae43d44a07709725fd4))
+- A USB port device pulled while it is being enumerated no longer leaves its device object behind ([72a6921a997](https://github.com/nitroos-org/reactos/commit/72a6921a9979830ec9c3ae61724f06e46878d1f8))
+- The length of the $MFT bitmap is kept a multiple of 8 bytes by the format tool and the driver, so the Windows disk check no longer reports volumes we format ([4437c6ed2b2](https://github.com/nitroos-org/reactos/commit/4437c6ed2b2f7fbb57c16a7cd680f964b44847c8))
+- A USB disk on a UHCI controller no longer hangs when a packet lies across two pieces of the transfer buffer ([9bdcfbd7fb8](https://github.com/nitroos-org/reactos/commit/9bdcfbd7fb88203d97cfe527436ff68236ff98e0))
+- The drive of an ejected virtual disc stays until the lock of its volume is gone ([7a792d81cdf](https://github.com/nitroos-org/reactos/commit/7a792d81cdfd019e524c823e6b90ce1b1bc6abef))
+- The driver framework loader names its structure members as the debugger extension looks them up ([4f4fc9cbae1](https://github.com/nitroos-org/reactos/commit/4f4fc9cbae1b24dbd71a9e7d0e86230adbddf840))
+- The NVMe driver does not report forced unit access on the QEMU controller, which ignores it, so a write that must be durable is followed by a flush ([271226555ff](https://github.com/nitroos-org/reactos/commit/271226555fffa99b8cf36b62a0fbc3f53dd4c663))
+- A removal request holds a reference on the mounted volume device it is sent to ([63e64db507c](https://github.com/nitroos-org/reactos/commit/63e64db507c33f3a079e67cb9c7fedfbf39be73b))
+- The NVMe driver completes a flush without a device command when nothing was written since the last completed flush ([f6b0b9a2270](https://github.com/nitroos-org/reactos/commit/f6b0b9a2270b322fdd396147757faa7b1249c792))
+- A PnP driver started by the service manager gives up its driver object and image at the automatic unload ([c9cdc4e1b85](https://github.com/nitroos-org/reactos/commit/c9cdc4e1b85d8499c250334171ef42b37c9829e5))
+- DetachVirtualDisk returns when the drive of the image is gone (the drive of a damaged image went a moment after the call had returned) ([93c047012c2](https://github.com/nitroos-org/reactos/commit/93c047012c2c5cf60e8ac85f09b0193cd06dd96e))
+- Kernel debugging of drivers with WinDbg: memory reads at the first break, KeGetCurrentIrql export on amd64, type information in the symbols package, documented parameters for bug check 0x1E ([9283063e4aa](https://github.com/nitroos-org/reactos/commit/9283063e4aa51477a4d963d2d4c9beb226619fea))
+- A device that its bus no longer reports stays a valid physical device object until it is deleted, so ejecting a third-party virtual CD drive through the shell no longer stops the system with 0xCA; kernel test with a test bus driver ([fabe0938b50](https://github.com/nitroos-org/reactos/commit/fabe0938b5018cab5b8ca3a659bd46331399501d))
+- The virtual disc removal test tries the volume lock for a while and skips the locked case when another program holds the volume ([b3ffbd8a63f](https://github.com/nitroos-org/reactos/commit/b3ffbd8a63f5df434eaeb4feb551ed94a369d333))
+- A virtual CD-ROM drive whose volume is held locked stays until the lock is gone when its owner handle closes, a delete request comes or the logon session ends, so the file system no longer keeps an unreachable volume allocated until restart ... ([f0e5d6f4c3b](https://github.com/nitroos-org/reactos/commit/f0e5d6f4c3bde3396890ef9db5e7f4d8086a85bf))
+- The ext driver checks every length, offset, count and block number it reads from the disk before use (geometry, descriptors, extents, indirect maps, directories, htree, symlinks, extended attributes, journal tags), mounts 64bit volumes below 2^32 blocks ... ([69091304289](https://github.com/nitroos-org/reactos/commit/69091304289a37f898a1b539f57e7ba829bfd17e))
+- Mount an ISO file as a read-only virtual CD drive (virtdisk.dll, the vcdrom driver in the tree, a Mount verb for .iso files, eject from the shell); the I/O manager frees or reuses the volume parameter block of a device and counts device and volume references consistently ([afac88e54af](https://github.com/nitroos-org/reactos/commit/afac88e54af687892d9948488328918516794158))
+- A hard error raised for a mount, verify or paging request completes the request with its error and no longer leaves the mounting thread waiting for ever ([4fc768b19ca](https://github.com/nitroos-org/reactos/commit/4fc768b19ca886223a8b20264ded97f7580b1734))
+- A failed remount during a volume verify no longer writes through an uninitialised pointer (system stop 0xBE or a hang when media is removed under a mounted volume) ([19f1a23acaa](https://github.com/nitroos-org/reactos/commit/19f1a23acaa13b6280dca916b6c196bdbba2b000))
+- A PnP driver is unloaded only after it has handled IRP_MN_REMOVE_DEVICE (a virtual CD driver that deleted its device in the request stopped the system with 0x7E) ([cfd2bef1f44](https://github.com/nitroos-org/reactos/commit/cfd2bef1f44710fd9ffee4df88fbf1d60af23da0))
+
+</details>
+
+<details><summary>Shell/explorer/common-controls (5 fixes)</summary>
+
+- Shell32, browseui: a URL parses to an item and a registered protocol starts its handler ([df277a5b362](https://github.com/nitroos-org/reactos/commit/df277a5b362c0b1eda04966f8891cd47c2130b50))
+- The address bar error and the Explorer manifest say NitroOS Explorer ([fb74c2f9c2e](https://github.com/nitroos-org/reactos/commit/fb74c2f9c2e2e8fceb5a615143b6ad9b0ac9abc7))
+- The worker thread of the auto-completion object no longer drops its first work when it runs before its handle is stored ([2aed30a71e7](https://github.com/nitroos-org/reactos/commit/2aed30a71e7f3938385e60cf349e7352a764b56d))
+- IDL output is rebuilt when an IDL file or header that it includes changes; the page heap keeps user blocks aligned like a normal heap block, so a program started under full page heap can grow small local memory blocks (Explorer crashed at start); a test passes its list terminator as a pointer ([955dca6fb9c](https://github.com/nitroos-org/reactos/commit/955dca6fb9c04e7e3892e1be8fbc3afb35c64bba))
+- The autocomplete object stays alive while its worker thread lists, so closing the Run box while suggestions are still being collected no longer lets the thread run on freed memory ([adc05c685ec](https://github.com/nitroos-org/reactos/commit/adc05c685ec2acebc3c8d4dd2489361b40369fa9))
+
+</details>
+
+<details><summary>Setup/boot (13 fixes)</summary>
+
+- Freeldr: the UEFI x64 loader keeps out of the firmware's start-up scratch memory ([833cb8bb54c](https://github.com/nitroos-org/reactos/commit/833cb8bb54c0932791d35e931a27679401281e34))
+- Setup: a subset of autounattend.xml is used as the answer file; unattended setup stops before writing to a disk the file does not name ([7c2a34c93dc](https://github.com/nitroos-org/reactos/commit/7c2a34c93dcfbbf3133b5afb2a1e901dec31a1cf))
+- Branding: NitroOS product name in the file descriptions of the programs and libraries ([c8a25379796](https://github.com/nitroos-org/reactos/commit/c8a25379796ead62b3db6692a7cbc54db174fec8))
+- Setupapi CMP_RegisterNotification traces instead of printing a FIXME (the call is implemented) ([d0fcba7bfba](https://github.com/nitroos-org/reactos/commit/d0fcba7bfba225d3338b5b3f0b5239255ef94576))
+- Stornvme consumes admin completions in its interrupt routine while the controller is re-enabled (VirtualBox EFI with an NVMe system disk hung) ([8562e93ccb6](https://github.com/nitroos-org/reactos/commit/8562e93ccb6fb2c76d8a53ba681d2217550858bd))
+- Synchronisation with ReactOS master up to 9425bc51790 (2026-12-05) ([c620d11144c](https://github.com/nitroos-org/reactos/commit/c620d11144c8fabe5611f72911a75f9e2307d004))
+- An unattended Setup ends as a failed install when the firmware cannot start from the chosen disk instead of waiting for a key for ever ([c07f0b2a585](https://github.com/nitroos-org/reactos/commit/c07f0b2a58588ca0e74d5819f29558a3017471dd))
+- SetupDiGetDeviceRegistryProperty answers a size query for every property (required size, type and ERROR_INSUFFICIENT_BUFFER through the kernel, the service and setupapi) ([88548bf7d24](https://github.com/nitroos-org/reactos/commit/88548bf7d24dc6731c6fce57388722c056f0d724))
+- The UEFI loader carries an SBAT section so that a Secure Boot shim can start it, and setup copies the shim companion files of the media next to the loader when the media has them ([49bd80149f5](https://github.com/nitroos-org/reactos/commit/49bd80149f54bc5acc2b83c538145067bd9fc567))
+- Disks with 4 KiB sectors: setup installs onto them on BIOS and UEFI computers, the loader starts from them, NTFS volumes on them are formatted and mounted read-write, FAT volumes are checked in whole sectors, and the registry hive log is written and replayed in whole sectors of its volume ... ([f115e90d890](https://github.com/nitroos-org/reactos/commit/f115e90d890714c9df225b411c16c594cffc6d01))
+- Page Setup no longer divides by zero when the printer reports no paper sizes (Notepad crashed on File, Page Setup); text a face lacks is drawn through font linking when the fallback face of its script is not installed (Armenian and Georgian in edit controls) ([b12f3bf68ad](https://github.com/nitroos-org/reactos/commit/b12f3bf68adac817d69c514c4cff0c393532118f))
+- EnumDeviceDrivers returns in a 64-bit process, a CD-ROM drive can be enabled again after a disable, a PCI display without a driver uses the firmware framebuffer on a UEFI boot, a GPT disk that was made larger reports its new usable range, the first-boot volume growth is retried after a cut ... ([6f25a125325](https://github.com/nitroos-org/reactos/commit/6f25a1253254b55a4a996d236a273a4ae0795b14))
+- The Start menu leaves out a desktop.ini that lost its attributes, the component page shows the installed size of PowerShell 7, the singular search result text in nine more languages, and symbol files for win32u and ucrtbase ([5d21d48c5f6](https://github.com/nitroos-org/reactos/commit/5d21d48c5f60ca69d67a85a43b9ff550d5ad15ed))
+
+</details>
+
+<details><summary>Printing (3 fixes)</summary>
+
+- The volume check prints its KB lines on volumes with clusters smaller than 1 KB ([1060be4a5cd](https://github.com/nitroos-org/reactos/commit/1060be4a5cdb17eca22bc964c0fe1dbf71f0c4a4))
+- The amd64 kernel symbol files describe the whole processor control region under the name debugger extensions read (the !pcr extension printed zeros) ([23cd0361b50](https://github.com/nitroos-org/reactos/commit/23cd0361b500ed639bf71749c2db44a81457642c))
+- A wrong byte count from a network redirector fails the request instead of stopping the system, a socket that cannot be created for lack of memory no longer keeps its process for ever, the taskbar clock follows a time change at once, long polygon paths become regions in n log n time ... ([8afb01b2ec0](https://github.com/nitroos-org/reactos/commit/8afb01b2ec03b5950a2bed51691e2888178f589c))
+
+</details>
+
+<details><summary>Services/security/profiles (30 fixes)</summary>
+
+- Services: request checks for the service configuration calls ([8c2884a8533](https://github.com/nitroos-org/reactos/commit/8c2884a85338966b92fd95fb901b68631ecfae1f))
+- Po: the power button shuts down through Winlogon, as Start > Shut down does ([e53d24110fd](https://github.com/nitroos-org/reactos/commit/e53d24110fdd01a56c23a8c3f71f98776bf3f297))
+- Services: a status handle keeps its service record referenced for the call ([4369732543d](https://github.com/nitroos-org/reactos/commit/4369732543d20a3828085fae5140220dec2f1ff5))
+- Services, advapi32: status calls and the control pipe of a service belong to the process the service controller started ([9b370e545ed](https://github.com/nitroos-org/reactos/commit/9b370e545edd2fe0724ac6823262501cab997064))
+- Refs: control device opens only for SYSTEM and administrators; refsutil counts directories refused with access denied ([dea8a6dffa1](https://github.com/nitroos-org/reactos/commit/dea8a6dffa11b9243232165f69b529bb03d9d93d))
+- Services: a driver loaded outside the service manager is reported as running ([fa8ac632483](https://github.com/nitroos-org/reactos/commit/fa8ac632483d08fd57214c850eddbbade5391464))
+- The service notification give-back test uses counts that fit a test run ([8490bb78e49](https://github.com/nitroos-org/reactos/commit/8490bb78e4958e95fe569bf914c89e3e5be27b02))
+- The service manager gives status-notification registrations back at the close of the service handle and uses less memory for each; a notification handle is not accepted where another kind of handle is expected ([78ab9127dbb](https://github.com/nitroos-org/reactos/commit/78ab9127dbb695926aa4b99b475b1ce6de468c4c))
+- An add whose record already matches makes the machine what the record says; services that ran are started again after a cut rewrite; rows for the shell hand-off and the record rewrite ([726f060e3bf](https://github.com/nitroos-org/reactos/commit/726f060e3bf0f6a6e646b5afacff426c1df863fe))
+- Unlisted zip entries follow the measured rule; packaged auto-start services start after the registration on their own thread ([dbbd3c45360](https://github.com/nitroos-org/reactos/commit/dbbd3c45360368574927cfba346b629378a38c52))
+- One global atom table per session, so a program of one session no longer sees or deletes the atoms of another ([76ab4f9715d](https://github.com/nitroos-org/reactos/commit/76ab4f9715dd1ea5951c04baf716eeaa7e606044))
+- LockWorkStation locks while the empty screen saver desktop is shown ([7d3a7887f32](https://github.com/nitroos-org/reactos/commit/7d3a7887f322684ca228af545e885ff2114cd2d2))
+- The 32-bit service table gets nine services that only widen a handle ([15cec2384ae](https://github.com/nitroos-org/reactos/commit/15cec2384aede3f2ee7c80bac782b9d5d2964f13))
+- A logoff or lock request no longer waits for the grace period of the screen saver without a saver file ([eb550a95f8e](https://github.com/nitroos-org/reactos/commit/eb550a95f8ef18fbda73379611061bbe5f87eb92))
+- The execute sequence of an installation sees the Windows version the Installer service reports ([e47a2ca1931](https://github.com/nitroos-org/reactos/commit/e47a2ca193145eba40752b8ea565e971c51d72ae))
+- A user locale setting that is no locale no longer ends the logon ([8bcb6dfe348](https://github.com/nitroos-org/reactos/commit/8bcb6dfe348b27afa7f1d2caa73b536e512e9ffa))
+- WTSEnumerateProcessesW gives the user SID of the processes the caller may query ([e38cb91c03d](https://github.com/nitroos-org/reactos/commit/e38cb91c03d56a23ac9041de6a9fe20544a64984))
+- Remove an unreferenced old logon bitmap ([f7bcebafd5a](https://github.com/nitroos-org/reactos/commit/f7bcebafd5acf9fd007c2f2373a45c8c23ec33dc))
+- A view stays mapped while a protection change of it waits for a page with the address space unlocked (the memory area was used after it had been freed) ([f81422c2c26](https://github.com/nitroos-org/reactos/commit/f81422c2c26b1dc245b9ad0e2527080875745ac8))
+- The profile list entry written back for a service account names its own folder ([d2b224ebfa1](https://github.com/nitroos-org/reactos/commit/d2b224ebfa1e8d521588b18d75cf0761d933f135))
+- A process in an AppContainer makes its named objects in the directory of its package (it could make none); the directory is used only when the user, the system or the administrators own it ([a71bf7cec4c](https://github.com/nitroos-org/reactos/commit/a71bf7cec4c319d190f9511129baf248c2774493))
+- A logon with a user hive that holds no settings reaches the desktop and a zero-byte hive loads as an empty one; an account whose profile folder name is taken by a folder that is not its own gets a folder of its own and the other folder is left untouched ([50a8c908f60](https://github.com/nitroos-org/reactos/commit/50a8c908f6023cc4f9dfefff5c59c44b26aa08a8))
+- A window timer runs in the timer pass in which it expires (a 10 ms timer ran at half its rate); the service manager leaves room for two rounds of 30000 pending notifications of one process ([34e1acb8250](https://github.com/nitroos-org/reactos/commit/34e1acb8250653712c076b7bc3fde326d9e59bf2))
+- The menu loaded for the menu band of a folder window is destroyed with its toolbar (ten menus were left per folder window); a change of the time or the time zone, also the one daylight saving time makes, reaches the windows of every session ([053118cfec8](https://github.com/nitroos-org/reactos/commit/053118cfec873aa5646858f5bbbb5e3432cb1066))
+- A logon after a power loss right after the first logon finds its profile again (the lost profile list entry is written back only for a folder and hive owned by the account, SYSTEM or Administrators); a profile that cannot be loaded gives a temporary profile with a notice ... ([ccf0c39eba1](https://github.com/nitroos-org/reactos/commit/ccf0c39eba16399cb144a0037b32095d1cac1597))
+- The service control manager serializes controls per service process, so a service that answers a control slowly no longer delays the controls and starts of services in other processes ([2f144464d7e](https://github.com/nitroos-org/reactos/commit/2f144464d7ee2b4c20022d65fcbd521848a0a6db))
+- The handle-kind test of the service control manager lists RSetServiceObjectSecurity as taking a manager handle too ([490ef3d5a13](https://github.com/nitroos-org/reactos/commit/490ef3d5a13930fb7c642271071e514e08ce7a86))
+- The shell unregisters its DDE services when the session ends, so a logoff no longer leaves three global atoms behind; the LocalSystem environment names the computer as the user and the workgroup as the domain, and a recovery command of a LocalSystem service gets that environment ([fb6998d2784](https://github.com/nitroos-org/reactos/commit/fb6998d2784f9c9e50c52ef98f7d0b555d45c39a))
+- Small fixes: a security database object is kept when deleting its registry key fails, an NTFS read that runs out of memory no longer marks the volume for repair, Features packages can add a PATH entry and start a per-session program at enable, and four redirector checks a mini-redirector can reach fail the request instead of stopping the system ([64c5f834c8f](https://github.com/nitroos-org/reactos/commit/64c5f834c8f5a7096dc00fbfe1655e078903505d))
+- The taskbar clock and other programs learn at once that the time was set (WM_TIMECHANGE is broadcast in the session of the thread that set it), and an oversized accelerator table count is refused on 64-bit as on 32-bit ([314e77b4cef](https://github.com/nitroos-org/reactos/commit/314e77b4ceffa6e5a05c2065afa015a52887e79e))
+
+</details>
+
+<details><summary>User-mode system DLLs (36 fixes)</summary>
+
+- Kbswitch: the hook procedures of the indicator DLL pass the call on when its shared view is gone ([b8b89121f16](https://github.com/nitroos-org/reactos/commit/b8b89121f1645a4fcf7f5abcc2737e5a38e9e05c))
+- Appwiz: a removal that needs an administrator says so ([a40bac32816](https://github.com/nitroos-org/reactos/commit/a40bac328164cb22c2a2263078721e82512dd487))
+- Kernel32: WriteFileGather and ReadFileScatter answer a NULL OVERLAPPED and a queued call ([56a416df787](https://github.com/nitroos-org/reactos/commit/56a416df78756899d4feb6efb7f57ee1bd1c5734))
+- Ntdll: NtGetNlsSectionPtr clears its outputs and reports not implemented; HeapQueryInformation statuses ([6a327c5cd1b](https://github.com/nitroos-org/reactos/commit/6a327c5cd1ba6701eb09d509d2436bec194f4fae))
+- Kernel32: QueryIdleProcessorCycleTimeEx ([8f1fe46ffb9](https://github.com/nitroos-org/reactos/commit/8f1fe46ffb9bee9075233142d1c8a53b4c9b9cba))
+- Pseh: GCC is told where a C++ finally or filter body continues ([1e98c7a6d42](https://github.com/nitroos-org/reactos/commit/1e98c7a6d42a6fa1e5fe218647ea0ea67c8e7797))
+- Kernel32: a copy over a target that another handle has open shares what Windows shares ([303efaf37f6](https://github.com/nitroos-org/reactos/commit/303efaf37f6d3c1bd98e2aa5b70c2f5027480e10))
+- Fsutil: reparsepoint query and delete, output ([168109c92b0](https://github.com/nitroos-org/reactos/commit/168109c92b019cd2aec25cdc14547733e9638225))
+- The known DLLs set (psapi, sechost, gdiplus and others); test with a restricted token ([996093ed1b5](https://github.com/nitroos-org/reactos/commit/996093ed1b5162ce7b1df2c932cb8b4cc038fe9f))
+- Dir names the error of a search that failed instead of "File not found" ([2a8d8e7a470](https://github.com/nitroos-org/reactos/commit/2a8d8e7a47044495276a89d90b06a3b9aa25ac5b))
+- CreateFileW gives backup intent for FILE_FLAG_BACKUP_SEMANTICS alone ([2a9fa6317c1](https://github.com/nitroos-org/reactos/commit/2a9fa6317c1316531343836ddc5c3edbcff9cdd3))
+- CertStrToNameW takes the separator that follows a quoted value, with rows ([4b302c537d9](https://github.com/nitroos-org/reactos/commit/4b302c537d9c4ca4305d379a2bdf30ce0ece93c2))
+- CertStrToNameW accepts object identifier keys (OID.<dotted>), with rows ([94f243a78b1](https://github.com/nitroos-org/reactos/commit/94f243a78b136e00467934cd0853a5ac3dca2528))
+- A certificate's private key is found in the machine key set its provider info names, and a generated key pair is stored when it is generated ([fc5680d9a42](https://github.com/nitroos-org/reactos/commit/fc5680d9a42b83ca40be11e2358522061d21d5b1))
+- GetVolumePathNameW gives the drive root for paths below a junction to a directory ([1bc061f2543](https://github.com/nitroos-org/reactos/commit/1bc061f25436cc56687e4ba4119b00d08aec242a))
+- The stack of a thread ended by TerminateThread is released ([7bf4c536f57](https://github.com/nitroos-org/reactos/commit/7bf4c536f57caf027e04f837c5da9d8073c27317))
+- ApiInformation member checks answer an unknown namespace and an empty member ([ca47cd810de](https://github.com/nitroos-org/reactos/commit/ca47cd810def146998a6288b446958c1bbae45cf))
+- The thread-created debug event reports the thread routine, GetFinalPathNameByHandleA returns the name ([99357f0c180](https://github.com/nitroos-org/reactos/commit/99357f0c180e6483fd949d22cda5b9bd91806973))
+- The loader module list lock is sharded by thread, so lookups of many threads no longer share one lock word ([dc84a64e8be](https://github.com/nitroos-org/reactos/commit/dc84a64e8be2915b270f18774dd9805bdf18faf7))
+- The terminated flag of a thread is set with an atomic OR in both terminate paths ([026a3f09344](https://github.com/nitroos-org/reactos/commit/026a3f09344d34e7ddbc832ddae2771f1b9e04ea))
+- AvTaskIndexYield is exported on 32-bit as well ([40c118f6c42](https://github.com/nitroos-org/reactos/commit/40c118f6c427f1e80af5551cfbb375bf80ec1eb4))
+- The loader restores its run state when an exception leaves the run of the init routines ([8312fa71015](https://github.com/nitroos-org/reactos/commit/8312fa71015357195d2102e8e898d943962f06c0))
+- The undo of a failed installation deletes and restores only inside the directories it recorded and never follows a link put in place later ([62c87b1f5b6](https://github.com/nitroos-org/reactos/commit/62c87b1f5b67ba881deeb90360574778edc86b16))
+- A condition variable wake does not wait for a sleeper whose thread has ended ([9eb7ba32354](https://github.com/nitroos-org/reactos/commit/9eb7ba323545026b5c6083874b0394b554e9a0b9))
+- A query of a user mapping of device memory answers instead of never returning ([63d64aa5530](https://github.com/nitroos-org/reactos/commit/63d64aa55301429a96992a2db3286fc82ee835ea))
+- An interface marshaled from a type library works when its base interface is described only in that type library ([4abc301036f](https://github.com/nitroos-org/reactos/commit/4abc301036f76674dbfea173825b0932ec839fe7))
+- A signed message whose content is a corrupt encoding is reported as a bad message ([aba3f063d3d](https://github.com/nitroos-org/reactos/commit/aba3f063d3d4d7bf5fb13f8d53ae84562b7178af))
+- A path that already is an NT name (\\??\\C:\\...) is converted as it is instead of becoming an invalid name; a program started with such a name searches its own directory for DLLs ([1e3cf1bd552](https://github.com/nitroos-org/reactos/commit/1e3cf1bd552342ee374876512f5a276986440c7d))
+- Persian and Thai Buddhist calendar dates keep their measured patterns; the era and calendar words come from the locale data ([1cafb369e70](https://github.com/nitroos-org/reactos/commit/1cafb369e70bb91bd80b51118481e6aea29b41fb))
+- The two groups of all application packages have names (the permissions dialog showed raw SIDs); the package authority itself is not an account ([4ae3b1711a3](https://github.com/nitroos-org/reactos/commit/4ae3b1711a3ebd5152f42388f2e680e80c7a0063))
+- An unstamped signature is checked at the current time; ComboBoxEx tells its owner about every item at destruction; PackageFamilyNameFromId computes the publisher id; NetUserSetInfo keeps the account type; the account display list is ordered and searched in the linguistic collation ([146d3edef41](https://github.com/nitroos-org/reactos/commit/146d3edef410bff77c75753cab829c5fab35bd15))
+- Signature verification takes the signed content of a message as indirect data only when its content type says so ([01170832f2e](https://github.com/nitroos-org/reactos/commit/01170832f2e62b0ae99c7e9f3bcb56469fd2cda7))
+- The built-in performance counters report the default scale and detail level that Windows reports, ten memory and process counters the kernel already provides are added, the PDH log entry points return defined statuses instead of being missing; the float sine ... ([d0477262ee9](https://github.com/nitroos-org/reactos/commit/d0477262ee94987816a58ed222c02bbf4a4c4831))
+- An amended read of Win32_LogicalDisk, Win32_Service and Win32_Process returns the Values and ValueMap of their enumerated properties ([e1d132189a9](https://github.com/nitroos-org/reactos/commit/e1d132189a9ea21afe71201ff95dc5e543c5e1ee))
+- A WMI class read as amended returns its localized qualifiers, so Get-CimClass -Amended shows the Values of Win32_LogicalDisk.DriveType ([cbee3b0f588](https://github.com/nitroos-org/reactos/commit/cbee3b0f5880fe096a6ee97affbdd714c2edb6ab))
+- AVX, AVX2 and AVX-512 are reported only when their extended state is enabled and the C runtime checks the same before its FMA3 routines, so a processor without XSAVE no longer gets invalid opcode faults; two avrt parity rows ([c34e0f42339](https://github.com/nitroos-org/reactos/commit/c34e0f42339824df58f7a58c32bc1af6ea82db7c))
+
+</details>
+
+<details><summary>Packaged apps (32 fixes)</summary>
+
+- Appxsvc: the file phase of a removal counts a holder whose key cannot be opened ([560822ed229](https://github.com/nitroos-org/reactos/commit/560822ed2296ae150cfb40ae41159621deaa4480))
+- Appxsvc: an administrator's uninstall of the last holder removes the package for all users; appxdeploy_apitest AppxUninstall ([8b9af028945](https://github.com/nitroos-org/reactos/commit/8b9af028945d77e091f45813985b6a9e045cf101))
+- Appxsvc: a standard user removes their own registration of a provisioned package that has a service or rules ([2ca3532be55](https://github.com/nitroos-org/reactos/commit/2ca3532be55e945f3a695e2210263716575a47d8))
+- Appxsvc: a 32-bit caller reads the package records in the 64-bit registry view; appx_wow64_apitest ([a7f776175bd](https://github.com/nitroos-org/reactos/commit/a7f776175bda2ee27bbb524f41995e84d18863ae))
+- Appxsvc: a protocol key of a package is matched by the image directory of the package, and a command with an unclosed quote is not read ([a4a89248688](https://github.com/nitroos-org/reactos/commit/a4a89248688e2c1e39a008cc2432ccd0de4e5074))
+- Appxdeploymentclient: the application records of a package are read in the 64-bit view of the registry ([29368fdb929](https://github.com/nitroos-org/reactos/commit/29368fdb929483ea16a46a17d6b8717a18ed07f2))
+- Appwiz: Programs and Features lists the packaged applications of the current user and removes them for that user ([79fef585a41](https://github.com/nitroos-org/reactos/commit/79fef585a4192f0bb35465e4f29741a37d9b99d4))
+- Appxsvc: a package's removal takes the protocol key it made even when the package's own program rewrote the command ([bc7616440be](https://github.com/nitroos-org/reactos/commit/bc7616440be4d5d64829aaa38c2432b7fecc3be5))
+- Shell32: an item of the applications folder started by its item list goes to the start by id, also when the list reaches the folder without its own item ([58947c4f90d](https://github.com/nitroos-org/reactos/commit/58947c4f90de7ae84c82091ea84de5bb9c963dfa))
+- Shell32: the applications folder (shell:AppsFolder) lists Start menu shortcuts and packaged applications; a packaged id starts by packaged activation only ([a6dcebbf97d](https://github.com/nitroos-org/reactos/commit/a6dcebbf97d3f663a0b274eb06459233eee8842e))
+- Appxsvc: an application marked AppListEntry none gets no Start menu link; the setting is kept in the package record ([95ef13ecd27](https://github.com/nitroos-org/reactos/commit/95ef13ecd276b5b114021debe3b6e6b73c37f7ea))
+- Shell32: the applications folder enumeration is withdrawn for rework ([463b6e6aa5a](https://github.com/nitroos-org/reactos/commit/463b6e6aa5ac894c239a0dd4406320c5ef1320d9))
+- Shell32: the applications folder (shell:AppsFolder) lists the Start menu shortcuts; IShellItem enumerates its items ([e47c838e64f](https://github.com/nitroos-org/reactos/commit/e47c838e64f3c7c6df8de108f84897531798a761))
+- Appxpkg: the file table stays within its limit while an array grows ([ed1297b578a](https://github.com/nitroos-org/reactos/commit/ed1297b578a4a561391bfe0f0c75e94bde5d702f))
+- App execution aliases: the deployment service creates and removes the alias files of a package, and a program is started through an alias only for a user the package is registered for and only when the target lies in the package folder ([3ec77e61301](https://github.com/nitroos-org/reactos/commit/3ec77e61301256dd9a9c0a0526a1b0a7fcbf43f8))
+- A service package without the packagedServices capability is refused as an invalid manifest for every caller; measured rows of package deployment and of a partial register context under WoW64 ([b0b1114ad38](https://github.com/nitroos-org/reactos/commit/b0b1114ad3886bbd553b924fad52a7ad665e3ef7))
+- Explorer with a shell:AppsFolder name ends with exit code 1 and opens the Documents folder when the name starts nothing ([b3160b28d79](https://github.com/nitroos-org/reactos/commit/b3160b28d79b04acc413057127b9855839529415))
+- A standard user keeps a bounded number and size of staged app packages; staged packages that nobody registers are swept after 7 days ([a7847ae1252](https://github.com/nitroos-org/reactos/commit/a7847ae1252995abde89a93a1e40c25b083d9140))
+- Shell:AppsFolder starts the application of an installed package for the user the service has it registered for; a caller above the shell hands the name to the shell ([a09d00fce27](https://github.com/nitroos-org/reactos/commit/a09d00fce27ae547c28e3b690e52ebcb67446c7e))
+- What an app package registers as SYSTEM is derived from its signed manifest by the service; a worker summary that differs is refused ([87400ff5519](https://github.com/nitroos-org/reactos/commit/87400ff5519e41b1b2002e287d6519c38b702f75))
+- Zip entry names of an app package follow the measured part-name rules ([e82fac58627](https://github.com/nitroos-org/reactos/commit/e82fac586272ebe2136c6625affa280747e76a39))
+- The manifest Publisher is compared with the signer subject attribute by attribute in the measured order; key names must be the canonical ones ([bd8ed8ddeb6](https://github.com/nitroos-org/reactos/commit/bd8ed8ddeb66f7f874436a94b63e8519035ef438))
+- App package deployment service and client: identification-only callers, staging pipeline, sandboxed worker on a service-account token, package manager client with the user side in the caller's process, registration at logon ([ac9d21f169b](https://github.com/nitroos-org/reactos/commit/ac9d21f169bbaa6bf439fa892751a0b704ad027a))
+- App package deployment library: writer, records, machine and user parts of registration, provisioning, find queries, packaged services and firewall rules behind a refusal ([86c22df4f79](https://github.com/nitroos-org/reactos/commit/86c22df4f7925f9d1779a4dd4beb19dbed2d71d8))
+- The app package library reads what a desktop installer's manifest declares and refuses what is not handled (startup task ids, unique names, service capability) ([328ed211769](https://github.com/nitroos-org/reactos/commit/328ed2117693c4d560da69da5b40a70c6f212a10))
+- App package deployment service skeleton (sandboxed worker and channel, caller classes, queue, store and journal); operations still end not implemented ([5434f5f271a](https://github.com/nitroos-org/reactos/commit/5434f5f271ae84b2fe8da3b0c590756795b155f0))
+- The app package reader holds no more in memory than the limits its caller gives, with hostile-container and fuzz rows ([bd88b4db6e4](https://github.com/nitroos-org/reactos/commit/bd88b4db6e4647ef69066f8cd3413f212b278979))
+- Base addresses for webservices and appxdeploymentclient on amd64, three shared addresses separated, and a configure-time check of the table ([f06bb185bb5](https://github.com/nitroos-org/reactos/commit/f06bb185bb5de3443f51858e6cb82953d4619c45))
+- The ApiInformation runtime class has its CLSID value in the registry ([fd9193df1e5](https://github.com/nitroos-org/reactos/commit/fd9193df1e5119d8516efa5d9a9ec31185465b23))
+- The reader of app packages becomes a library (sdk/lib/appxpkg): the signature check reads through it with unchanged answers, and it gains what the deployment will need (file names and path rules, the file table bound to the zip entries, the manifest reader), with a unit test ([e835939a036](https://github.com/nitroos-org/reactos/commit/e835939a036e13ddcd6a3772ce683dec2dbd08c3))
+- Signatures of app packages (.appx, .msix and their bundles) are found and verified: a subject interface package that recognises a package by its file name, checks the container and that the block map describes the manifest, and binds the digest algorithm ([4a26928ec9d](https://github.com/nitroos-org/reactos/commit/4a26928ec9dd177f26d736e687ba2d85158d4fc5))
+- CreateAppContainerToken makes the named object directory of the package and hands it to the token (Adobe Acrobat Reader gets past its start-up dialog), and the AppServiceConnection WinRT class answers that no package is installed (the Reader uninstall ends instead of waiting for ever) ([d5f318ac6fe](https://github.com/nitroos-org/reactos/commit/d5f318ac6fed8b980aef3465a69d42245a93561d))
+
+</details>
+
+<details><summary>Accessibility and UI Automation (11 fixes)</summary>
+
+- Uiautomationcore: an element without a LocalizedControlType of its own gets the name of its control type ([2c58b28e215](https://github.com/nitroos-org/reactos/commit/2c58b28e2154beed39a3335030ed0aa252259282))
+- Uiautomationcore: And conditions, conditions from arrays, NormalizeElement and the BuildCache lookups; FindAll with no match returns an empty array ([b1bb39b7f32](https://github.com/nitroos-org/reactos/commit/b1bb39b7f323d82377cd2364f99e8868f0aa13c2))
+- Oleacc implements the window object and its parts (system menu, title bar, menu bar, client area, scroll bars, size grip) with the values 10 ([f5589d003dd](https://github.com/nitroos-org/reactos/commit/f5589d003dd843acc77e80d9e021a8dfbc6ffb18))
+- UI Automation implements the content view walker and condition, GetRuntimeId, CompareRuntimeIds and CompareElements ([3d11663b37c](https://github.com/nitroos-org/reactos/commit/3d11663b37c3771474df74f1ab8bc753c88a6272))
+- UI Automation lists owned top-level windows under their visible owner ([3d3c04fc7f8](https://github.com/nitroos-org/reactos/commit/3d3c04fc7f8453326a52818424f2ebf7b8c40b02))
+- UI Automation no longer reads past the end of a provider description string (a random stop of programs that query the provider description); the conformance test provider terminates its name ([636f6f8e917](https://github.com/nitroos-org/reactos/commit/636f6f8e9177788efc8cb5dfdba3f153dcd57e16))
+- UI Automation gives a 64-bit client the native window handle sign-extended like the window's own handle, so the two compare equal when bit 31 is set ([96895a2c491](https://github.com/nitroos-org/reactos/commit/96895a2c49131618b583e80a473ed142b7242b83))
+- UI Automation no longer takes a left-over invalid-window error for a dead window, so the root element is found after a window with children was destroyed ([ab6c262b413](https://github.com/nitroos-org/reactos/commit/ab6c262b4130a6288e5953e0cd79567c6768ef82))
+- Accessibility clients can press, toggle and select the standard button controls ([283ea89aa2a](https://github.com/nitroos-org/reactos/commit/283ea89aa2ac77ecdd837f7697aba0753eaf45b3))
+- UI Automation pattern providers for the MSAA proxy, UiaGetPatternProvider and child-window navigation for native clients ([7fb50eadf72](https://github.com/nitroos-org/reactos/commit/7fb50eadf72424c95ca0b1d65bc7a4b6e97a857c))
+- UI Automation clients get the element at a point, property conditions on numbers and strings, and control and raw view walkers ([01b14003ad3](https://github.com/nitroos-org/reactos/commit/01b14003ad3863a9faa8cbef7b74e9798f0a9867))
+
+</details>
+
+<details><summary>Applications/tools (5 fixes)</summary>
+
+- Refs: read-only ReFS driver and refsutil as a beta component of Optional Features, from linux-refs ([91a68ee1262](https://github.com/nitroos-org/reactos/commit/91a68ee126296d3bc325e1f8611506ff5abba485))
+- Featmgr: /disable and /uninstall of an unknown feature name fail with exit code 3 ([e621bbd3658](https://github.com/nitroos-org/reactos/commit/e621bbd3658f15c6ae83618089ae1c91f46a1626))
+- The installer keeps backups of replaced files in a protected folder and gives a restored file its access list back ([658f2c27b64](https://github.com/nitroos-org/reactos/commit/658f2c27b64bad2244f61b4d378d6325a679b2c5))
+- Usbhub reports no failed-enumeration node for a device pulled or replaced while it was enumerated ([d7119961ae6](https://github.com/nitroos-org/reactos/commit/d7119961ae62f20549a2b47323ed03e3b9494f20))
+- An installer patch whose media ends at sequence 10000 or more keeps its files (a patched product was left with files of the old version) ([438f34d673e](https://github.com/nitroos-org/reactos/commit/438f34d673ee02cad3a637b242e620b4e4f06f0f))
+
+</details>
+
+<details><summary>Build/toolchain/API surface (8 fixes)</summary>
+
+- The crypto library is built with its assembler and processor-specific code, with known-answer tests ([ee5a8095880](https://github.com/nitroos-org/reactos/commit/ee5a809588063954fd1d14aae115dad2db90c9af))
+- Typed symbols for the driver framework and its loader ([77d41c148ee](https://github.com/nitroos-org/reactos/commit/77d41c148eead00d8b7ca22e9ad492de42127ab3))
+- The HAL types the debugger extension reads are in its typed symbols ([a6cb7fae203](https://github.com/nitroos-org/reactos/commit/a6cb7fae203a0f0378f11906b520207797927f3e))
+- The session space type is in the typed symbols of the kernel ([82fe35dd967](https://github.com/nitroos-org/reactos/commit/82fe35dd96724b77374a77ec4d8c8294db739c39))
+- The seasonal boot logo that was never built is removed with the code that selected it ([1ceff2de55c](https://github.com/nitroos-org/reactos/commit/1ceff2de55cb0edb88ad554bb3c96de92160169c))
+- The idle poll boot option is read in checked builds only ([089daaf50c0](https://github.com/nitroos-org/reactos/commit/089daaf50c0da4ebd57e30c6ff6b1f4777c1c471))
+- Nine compiler warnings removed in files changed recently ([eec9c782a31](https://github.com/nitroos-org/reactos/commit/eec9c782a3124b35c3755f54097488e32fd066cd))
+- Copyright lines of the project's own files name the author's personal address (comments only, 1892 files) ([dead3eb3bd4](https://github.com/nitroos-org/reactos/commit/dead3eb3bd4a17f4bb6eb2fd33199da1d89468ac))
+
+</details>
+
+<details><summary>Tests only (36 fixes)</summary>
+
+- Appx_apitest: the package folder is read from the machine's program files folder; shorter waits in AppxTrust ([6ec9fe73463](https://github.com/nitroos-org/reactos/commit/6ec9fe73463580b8df0be9848a8474a3cb1624f1))
+- Appxdeploy_apitest: a large service image is given to the writer in pieces ([48082531c1b](https://github.com/nitroos-org/reactos/commit/48082531c1b489e19ffb220d9e61f3a6f57ba5a2))
+- Ntdll_apitest: ProtectMappedViewReprotect checks that a later protection of a mapped page is kept after a trim ([787264844aa](https://github.com/nitroos-org/reactos/commit/787264844aa1c2b6fb0aa247b9ca3ef0cb6e5344))
+- User32_apitest: SetWindowPosOtherThread records the order of the owner's window procedure calls and the return of the call ([4a649ea477a](https://github.com/nitroos-org/reactos/commit/4a649ea477a98c65e22478b4cd7b9c29cc7bff6d))
+- Ntfs_apitest: NtfsFullVolumeReuse also takes a volume labelled NTFSFULLVOL ([6790c58d11d](https://github.com/nitroos-org/reactos/commit/6790c58d11d366ffb026ec649872f42b0d9f1afb))
+- Ole32_apitest: drag and drop from a window of one process to a window of another delivers text and a file ([302935d9537](https://github.com/nitroos-org/reactos/commit/302935d9537787fc764abf82cb625864fdb52947))
+- Advapi32_apitest ServiceProcessIdentity: a message to the test is sent again for up to 20 seconds when the pipe does not take it ([10cad24919a](https://github.com/nitroos-org/reactos/commit/10cad24919adea4bfb230bf57f5423e96e8b24a8))
+- Appxdeploy_apitest: the sweep row expects the package with a service only when it staged one ([3df4e46de66](https://github.com/nitroos-org/reactos/commit/3df4e46de669eba79eec366f1f8f7399eac505dd))
+- Kmtests: MmContiguousStandby skips, with the number of available pages, when no contiguous run is left ([a5f31cae932](https://github.com/nitroos-org/reactos/commit/a5f31cae932fd47d913d3a6c415fbc1c56468227))
+- Taskschd_apitest: the enumeration path checks also run as a test of their own, TaskSchedulerEnumPath ([dae89eaeb78](https://github.com/nitroos-org/reactos/commit/dae89eaeb783339f2a44b52c3459c8934499df72))
+- Appx_apitest: rows for what stays and what goes when the holders of a package remove it ([4f636d0e9f4](https://github.com/nitroos-org/reactos/commit/4f636d0e9f4c0b86df624711b51fb1bc6659d107))
+- Appxsvc_apitest: the programs count, find, remove and look up the keys of their own packages only ([69b9415222e](https://github.com/nitroos-org/reactos/commit/69b9415222eabbae303ffe3e04c1e459c6484508))
+- Apitests: the callback result rows of the power-setting record test have one deadline ([806a51ae590](https://github.com/nitroos-org/reactos/commit/806a51ae5903811b89a9166e4703b22a88be1eb6))
+- Kmtests: the session image and contiguous memory tests skip what a full range or a small guest cannot give ([26f34aed2f0](https://github.com/nitroos-org/reactos/commit/26f34aed2f08d147198df839369aaa04fcbe8160))
+- Tests: the automatic test list ends with a terminator entry (test header only) ([6ef9386ba45](https://github.com/nitroos-org/reactos/commit/6ef9386ba45e91d2792a7c4ef8428fdf03f1e8eb))
+- Advapi32_apitest: CreateProcessWithLogon runs its environment rows after the descriptor checks (test only) ([f0d11506017](https://github.com/nitroos-org/reactos/commit/f0d1150601734576dd6a047b0804b2f172980836))
+- Cmd_apitest: the move usage row expects the exit code 1 of the built-ins ([c450c70a7b2](https://github.com/nitroos-org/reactos/commit/c450c70a7b2c9d7a9a42399cbf91d7a59ff8d416))
+- Test rows for what a standard user gets on the system volume, its disk and the volume control requests, equal to the measured behaviour ([6c83d770974](https://github.com/nitroos-org/reactos/commit/6c83d77097468ba9604f560b3586fc9477a12e8b))
+- Test of full-width characters written to the last row of a console screen buffer ([a4d2786ef0c](https://github.com/nitroos-org/reactos/commit/a4d2786ef0c221d73a876e7e0827ca2417dd82c2))
+- Test rows pin the sweep of a staged package whose program runs, and of one with a handle open inside it ([6c218757fdf](https://github.com/nitroos-org/reactos/commit/6c218757fdf4475e9f071a1b6ab2e7b6f65d1f69))
+- Opt-in test that signs and verifies a package whose directory lies beyond 4 GiB ([d82f17a6c75](https://github.com/nitroos-org/reactos/commit/d82f17a6c7533ec31f1be1f44e1755efe3e43e24))
+- Test that a package with deflated parts stages with the inflated bytes ([6df73932873](https://github.com/nitroos-org/reactos/commit/6df73932873c8f020aa4db83352eec64aed32b69))
+- The Program Files security test fix: read SYSTEM-only objects with backup intent ([839b261b3aa](https://github.com/nitroos-org/reactos/commit/839b261b3aa8e5877e065c934cd6071f318c365e))
+- The detach APC kernel test waits for the APC of each round (it ran for minutes and was cut off by the suite) ([11ef1035e1c](https://github.com/nitroos-org/reactos/commit/11ef1035e1cee863f9f0a8878fd93fa38699ab5a))
+- Acceptance tests for app package deployment built from measured results; two 32-bit registry test rows no longer depend on the suite order ([70e170aa7a1](https://github.com/nitroos-org/reactos/commit/70e170aa7a19c82603e573ab5d1bce3d58703138))
+- The Launcher test no longer waits ten seconds for each handler that must not run ([45d565c2f12](https://github.com/nitroos-org/reactos/commit/45d565c2f12621f89f03a6b52ef877541f375983))
+- Test that an object name is cut at 32766 characters ([f146cdde083](https://github.com/nitroos-org/reactos/commit/f146cdde083fbae8bf81f6804f4b55b0aeaa5db8))
+- Test rows for the measured word sort of the account display list and its index ([5033d69b532](https://github.com/nitroos-org/reactos/commit/5033d69b5329af352cea642ea786b53fbab24353))
+- The AvrtScheduler test creates its task keys before its first call ([885c2b8e004](https://github.com/nitroos-org/reactos/commit/885c2b8e004b9587a891ed237b8794bd075a72b7))
+- Test that a subject below the level of an object cannot change its label ([2e55bff1001](https://github.com/nitroos-org/reactos/commit/2e55bff1001c58ff47579c0e8b6ed3982fd36c17))
+- The scroll latency test takes the load of the machine into account ([6f8de94d1c9](https://github.com/nitroos-org/reactos/commit/6f8de94d1c9ed0a37ab3fe44c4f439f9f43d7223))
+- Win32u test expects 0 for the asynchronous state of virtual key 0 ([f2ff3963dda](https://github.com/nitroos-org/reactos/commit/f2ff3963ddad682e2ba3ece6fbd45b74dda74eef))
+- LoadLibraryMachine test comment states the measured behaviour ([f0da520d281](https://github.com/nitroos-org/reactos/commit/f0da520d2813a48bbee65e96c6c3394e1f23ae56))
+- Kmtest IoFileAttached (a driver opens a file object by pointer while attached to the system process) ([d91439ee6ac](https://github.com/nitroos-org/reactos/commit/d91439ee6ac9a37d5e3d63f89cba903dd955661e))
+- Test rows for the server name check of certificates whose alternative names hold no DNS name (test only, the three differing rows are marked as known) ([afc3da56451](https://github.com/nitroos-org/reactos/commit/afc3da5645183347e91a3bc67615a6595540a2a6))
+- Correct the address in the copyright line of the IoHardError test ([e31662901bf](https://github.com/nitroos-org/reactos/commit/e31662901bff7767bcad6c5c090e4cfed3d025c6))
+
+</details>
+
+### Limitations
+- After a power loss or a hard reset, start NitroOS on the drive first, before it goes to Windows or Linux. If NitroOS starts first, files that were already saved are not lost; a file being written at that moment can be incomplete. Until NitroOS has started on it once, Windows and Linux may not open the drive at all, may show recently created files as missing, and Windows reports the drive as needing repair; do not format the drive and do not run chkdsk /f on it from another system before that. After a normal shutdown the drive can go to Windows directly.
+- A root folder with more than about 40,000 names can be unreadable to Windows or Linux after a power cut during a change of that folder, until NitroOS has mounted it.
+- After a failed disk write or allocation, NitroOS `chkdsk /f` may not repair two kinds of damage, and the volume then stays read-only.
+- [[CONDITIONAL-UEFI-INSTALL: drop the line if the loader keep-out fix is green; no "fixed" line then]] With with the UEFI firmware build OVMF from edk2 2025.11, an installation stops when Setup restarts the virtual machine after copying the files: the screen stays at the end of the text-mode part. Turning the virtual machine off and on again lets the installation go on. Other firmware builds measured (edk2 2026.05 and an older one) install normally.
+- [[CONDITIONAL-STANDARD-USER-REMOVE-KNOWN: drop the line if the standard-user removal fix is green]] A standard user cannot remove a packaged app that has a service or firewall rules; Programs and Features says that an administrator is needed.
+- When a user removes a package that an administrator provisioned for all users, the package's service and firewall rules stay on the computer until it is removed for all users.
+- [[CONDITIONAL-VSCODE-TERMINAL: drop if the candidate sweep starts the terminal]] The VS Code integrated terminal can fail to start with its default settings ("Cannot launch conpty").
+- The Acrobat Reader web installer does not finish yet: it stops while it patches files.
+- Acrobat Reader 21 (64-bit): Sign In does not open anything.
+- Features of desktop apps that need a virtual machine platform (for [[APP-NAME]], its Cowork feature) do not work: NitroOS has none.
+- [[CONDITIONAL-COMPUTER-USE: the owner decides to publish]] The computer-use feature of the [[APP-NAME]] desktop app cannot list the installed apps.
+- OLE drag and drop from one program to a window of another program does not reach the target.
+- A background program can take the foreground and the keyboard focus while the user is typing.
+- The Users control panel switches automatic logon on without asking for an account or a password.
+- WTSRegisterSessionNotification and the session change service controls are not delivered.
+- A terminal app in the console can draw a pair of commas as a wrong glyph; SumatraPDF paints its tab strip black; the memory of explorer.exe grows slowly over a long session.
+- FAT: format, chkdsk and safe removal of a FAT volume on a very slow medium can wait about 106 seconds.
+- VirtualBox with the ICH9 chipset finds no hard disk on the SATA controller.
+- Hyper-V generation 2 virtual machines stop after the kernel starts; use generation 1.
+- Proxmox VE with "Pre-Enroll keys" (the wizard's default) refuses the loader; with the keys not enrolled it boots.
+- Word stops at its licence check.
+- Carried over from 2026.12-1: a firewall Allow rule with a service name is not applied; some IPv4 multicast cases differ; no User Interface Privilege Isolation; a FAT system volume can fail to start after the SYSTEM hive grew.
+- Everything in ReactOS's own list of known issues also applies.
+
+### Licences
+- ReactOS and the fork's own code: GPL-2.0-or-later. The ReFS driver (the linux-refs reader and its NT front end) is GPL-2.0-only.
+- The SMB engine library libsmb2 (upstream `d6a364f0b17d`) is LGPL.
+- The AAC add-ons (downloaded when turned on) are built from FFmpeg, LGPL-2.1-or-later; their source offer, licence texts and patent notice are part of the add-on. [[CONDITIONAL-AAC-ENCODER: add the encoder's licence here when it is published]]
+- Locale data: generated from Unicode CLDR 49.0.0, Unicode License v3 (Unicode-3.0); the notice ships on the CD.
+- Time zones: generated from CLDR windowsZones (Unicode License v3) and IANA tzdata (public domain).
+- mscms: Little CMS 2.20 (MIT), as Wine bundles it; the default sRGB profile is generated and CC0.
+- Mesa (MIT), LLVM (Apache-2.0 with LLVM exception) and the Vulkan loader: licence texts ship on the CD next to the DLLs; the DLLs are standalone aggregates.
+- Fonts: their licences are in `3rdParty` on the CD (the Inter fonts are under the SIL Open Font License 1.1).
+- [[LICENCE-SCAN: the scan of the files added since 2026.12-1 for AGPL, SSPL and non-commercial terms was not run by this lane; the coordinator states its result or drops the line]]
+
+### Changes since the previous Nitro
+This is the first release after 2026.12-1 (published 2026-12-06, [`b87efe73d7a`](https://github.com/nitroos-org/reactos/commit/b87efe73d7a7cf0ab79291c2eb4f335d887bcf21)). The upstream base moves from `a3772c9df2a` to `9425bc51790` (one synchronisation, 25 upstream commits); the changes are listed under Bug fixes above.
+
+
 ## NitroOS 2026.12-1
 
 Tagged `nitro-2026.12-1` (2026-12-06) at fork main [`b87efe73d7a`](https://github.com/nitroos-org/reactos/commit/b87efe73d7a7cf0ab79291c2eb4f335d887bcf21). 504 changes since 2026.11-2. The headline is real sessions: the interactive user now runs in session 1 and services in session 0. The SMB client is always available, IPv6 is a first-class protocol that is on by default, registry key permissions are enforced, and on 64-bit every top-level window draws into a surface of its own. NitroOS follows ReactOS weekly; this release includes three synchronisations.
