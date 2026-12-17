@@ -215,9 +215,8 @@ From the 2026.12-2 release notes and our own testing (the [changelog](CHANGELOG.
 - ext2/3/4 and btrfs volumes are not mounted by default and show as unformatted. To mount them, run `sc config ext2fs start= demand` or `sc config btrfs start= demand` as an administrator, only for disks you trust: the driver then reads every such disk that is attached, and a damaged or crafted disk could stop the system. ext4 volumes created with the `64bit` feature are not readable.
 - After a power loss or a hard reset, start NitroOS on the drive first, before it goes to Windows or Linux: until NitroOS has started on it once, Windows and Linux may not open the drive, may show recently created files as missing, and Windows reports the drive as needing repair. Do not format the drive and do not run `chkdsk /f` on it from another system before that. After a normal shutdown the drive can go to Windows directly.
 - An NTFS volume that NitroOS has not closed cleanly itself is checked when it is first mounted (about 3 seconds per 100,000 files, once).
-- [[CONDITIONAL-UEFI-INSTALL: drop the line if the loader keep-out fix is green]] With the UEFI firmware build OVMF from edk2 2025.11, an installation stops when Setup restarts the virtual machine after copying the files; turning the virtual machine off and on again lets it go on.
 - ReFS is read-only and a beta: no named streams and no log replay.
-- Programs that need a virtual machine platform (for example the Cowork feature of [[APP-NAME]]) do not work: NitroOS has none.
+- Programs that need a virtual machine platform (for example the Cowork feature of the Claude desktop app) do not work: NitroOS has none.
 - SMB: client only. A connection lost for more than about 15 seconds while requests are in flight loses its open files; there is no server and there are no durable handles.
 - Remote Desktop is for Administrators only. Registry virtualization is not implemented.
 - The ReactOS name still appears in some places; we have not checked every dialog and installer page.
@@ -290,7 +289,7 @@ NitroOS stands on the work of many open-source projects. Thank you.
 - **[Little CMS](https://www.littlecms.com)**: Marti Maria's colour management library, in the colour system (as Wine bundles it).
 - **[IANA time zone database](https://www.iana.org/time-zones)**: the time zone rules, together with the Windows zone names from Unicode CLDR.
 - **[FFmpeg](https://ffmpeg.org)**: the optional AAC audio decoders.
-- **[linux-refs](https://github.com/nvaert1986/linux-refs)**: the ReFS reader behind the optional read-only ReFS driver ([[REFS-CREDIT: the owner's wording]] we use its code unchanged and add the Windows file-system front end).
+- **[linux-refs](https://github.com/nvaert1986/linux-refs)**: the ReFS reader behind the optional read-only ReFS driver (we use its code unchanged and add the Windows file-system front end).
 - **[WinFsp](https://winfsp.dev)**: Bill Zissimopoulos's framework for file systems that run as ordinary programs (an optional feature).
 - **[dosfstools](https://github.com/dosfstools/dosfstools)**: the FAT disk checker.
 - **[PowerShell and Scoop](https://github.com/PowerShell/PowerShell)**: PowerShell 7, preinstalled from Microsoft's official package, and the Scoop package manager (an optional feature).

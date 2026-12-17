@@ -28,7 +28,7 @@ Tagged `nitro-2026.12-2` (RELEASE-DATE) at fork main [`e8e1a6d0162`](https://git
 - **NTFS on a full volume and on large folders:** deleting and creating files keeps working on a full volume, the volume check finds and repairs more kinds of damage, a second listing of a very large folder no longer reads every file record again, and many small files are created with fewer device reads.
 - **Disks with 4 KiB sectors:** Setup installs onto them on BIOS and UEFI computers, and NTFS volumes on them are formatted and mounted read-write.
 - **App packages:** .msix, .appx and their bundles can be installed. Signatures are checked, a deployment service stages and registers the package, and Start menu entries, execution aliases and URL protocols are created. Programs and Features lists and removes the packages of the current user; `shell:AppsFolder` lists them.
-- **[[APP-NAME]] desktop app:** [[CONDITIONAL-APP: owed rows on the candidate and the owner's naming decision]] its installer no longer stops at the package signature check; the app installs, starts and can be removed.
+- **Claude desktop app:** its installer no longer stops at the package signature check; the app installs, starts and can be removed.
 - **Console:** the console re-wraps its text when the buffer width changes and follows its window when it is resized or maximized; seven behaviours match Windows 10; reads and writes of 64 KB and more work; WinEvent hooks (screen readers, automation tools) get the console events; a console driver is part of the system.
 - **UEFI:** the loader carries an SBAT section so a Secure Boot shim can start it, an NVMe system disk on EFI firmware starts, a PCI display adapter without a driver uses the firmware framebuffer, and an unattended Setup ends as a failed install when the firmware cannot start from the chosen disk.
 - **ReFS, read-only beta:** a read-only ReFS driver for volumes made by Windows 10 is available in Optional Features. It is based on the linux-refs project.
@@ -75,12 +75,12 @@ Everything from the previous releases, plus the following in this release. Each 
 - `shell:AppsFolder` lists Start menu shortcuts and packaged apps, and starts a packaged app by its id.
 - Programs and Features lists the packaged apps of the current user and removes them for that user. If the removal needs an administrator, the dialog says so.
 - Removing a package also removes the URL protocol it registered.
-- [[CONDITIONAL-STANDARD-USER-REMOVE: publish only if its fix is green, else the known issue stays]] A standard user can remove their own copy of a package that an administrator provisioned for all users, also when the package has a service or firewall rules.
+- A standard user can remove their own copy of a package that an administrator provisioned for all users, also when the package has a service or firewall rules.
 - The permissions dialog shows names for the two "all application packages" groups.
 
 #### The desktop assistant app
 
-- [[APP-NAME]] [[CONDITIONAL-APP: owed rows on the candidate; the owner names the app; the sign-in hand-over needs the owner's test]] its installer no longer stops at the package signature check; the app installs, starts, and can be removed from Programs and Features; installing it again, installing over it, and a second user's first logon also work; a sign-in link that the browser hands to it opens the running app.
+- Claude desktop app: its installer no longer stops at the package signature check; the app installs, starts, and can be removed from Programs and Features; installing it again, installing over it, and a second user's first logon also work; a sign-in link that the browser hands to it opens the running app.
 
 #### Console
 
@@ -821,14 +821,12 @@ The 555 changes on the fork's first-parent history between `nitro-2026.12-1` and
 - After a power loss or a hard reset, start NitroOS on the drive first, before it goes to Windows or Linux. If NitroOS starts first, files that were already saved are not lost; a file being written at that moment can be incomplete. Until NitroOS has started on it once, Windows and Linux may not open the drive at all, may show recently created files as missing, and Windows reports the drive as needing repair; do not format the drive and do not run chkdsk /f on it from another system before that. After a normal shutdown the drive can go to Windows directly.
 - A root folder with more than about 40,000 names can be unreadable to Windows or Linux after a power cut during a change of that folder, until NitroOS has mounted it.
 - After a failed disk write or allocation, NitroOS `chkdsk /f` may not repair two kinds of damage, and the volume then stays read-only.
-- [[CONDITIONAL-UEFI-INSTALL: drop the line if the loader keep-out fix is green; no "fixed" line then]] With with the UEFI firmware build OVMF from edk2 2025.11, an installation stops when Setup restarts the virtual machine after copying the files: the screen stays at the end of the text-mode part. Turning the virtual machine off and on again lets the installation go on. Other firmware builds measured (edk2 2026.05 and an older one) install normally.
-- [[CONDITIONAL-STANDARD-USER-REMOVE-KNOWN: drop the line if the standard-user removal fix is green]] A standard user cannot remove a packaged app that has a service or firewall rules; Programs and Features says that an administrator is needed.
 - When a user removes a package that an administrator provisioned for all users, the package's service and firewall rules stay on the computer until it is removed for all users.
 - [[CONDITIONAL-VSCODE-TERMINAL: drop if the candidate sweep starts the terminal]] The VS Code integrated terminal can fail to start with its default settings ("Cannot launch conpty").
 - The Acrobat Reader web installer does not finish yet: it stops while it patches files.
 - Acrobat Reader 21 (64-bit): Sign In does not open anything.
-- Features of desktop apps that need a virtual machine platform (for [[APP-NAME]], its Cowork feature) do not work: NitroOS has none.
-- [[CONDITIONAL-COMPUTER-USE: the owner decides to publish]] The computer-use feature of the [[APP-NAME]] desktop app cannot list the installed apps.
+- Features of desktop apps that need a virtual machine platform (for the Claude desktop app, its Cowork feature) do not work: NitroOS has none.
+- The computer-use feature of the Claude desktop app cannot list the installed apps.
 - OLE drag and drop from one program to a window of another program does not reach the target.
 - A background program can take the foreground and the keyboard focus while the user is typing.
 - The Users control panel switches automatic logon on without asking for an account or a password.
