@@ -4,7 +4,7 @@ reactos-nitro tracks ReactOS master and merges it regularly. We keep our changes
 
 This is written in good faith from the public ReactOS commit history; it is our reading, not a statement from the ReactOS project.
 
-**Last synced with ReactOS master:** [`a3772c9df2a`](https://github.com/reactos/reactos/commit/a3772c9df2a1a6f486cf957721956b18ebb19776) (2026-11-24, the third synchronisation since 2026.11-2; 56 upstream commits since `8fe3cee0560`). `nitro-2026.12-1` is built on this commit; its cumulative patch applies to it unchanged.
+**Last synced with ReactOS master:** [`9425bc51790`](https://github.com/reactos/reactos/commit/9425bc517909906e8299c99653e2558c618a48bd) (2026-12-05, one synchronisation since 2026.12-1; 25 upstream commits since `a3772c9df2a`). `nitro-2026.12-2` is built on this commit; its cumulative patch applies to it unchanged.
 
 ## What upstream is actively working on that overlaps with us
 
