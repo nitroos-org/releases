@@ -35,7 +35,7 @@
 
 NitroOS builds on ReactOS and adds what you need to use it every day: current 64-bit and 32-bit programs side by side, .NET Framework 4.8, PowerShell 7, NTFS as the default file system, a firewall that is switched on and IPv6 networking.
 
-**Latest release: `2026.12-1` (6 December 2026)**, based on ReactOS commit [`a3772c9df2a`](https://github.com/reactos/reactos/commit/a3772c9df2a1a6f486cf957721956b18ebb19776) (24 November 2026), with 504 changes since 2026.11-2. Unless a section says otherwise, everything on this page refers to that release.
+**Latest release: `2026.12-2` (RELEASE-DATE)**, based on ReactOS commit [`9425bc51790`](https://github.com/reactos/reactos/commit/9425bc517909906e8299c99653e2558c618a48bd) (5 December 2026), with 555 changes listed since 2026.12-1. Unless a section says otherwise, everything on this page refers to that release.
 
 This repository (`nitroos-org/releases`, formerly "reactos-nitro") publishes the NitroOS releases: the installation ISOs, the source code of each release, the changelog and the benchmarks. Development happens in [nitroos-org/reactos](https://github.com/nitroos-org/reactos).
 
@@ -87,7 +87,7 @@ What NitroOS adds to ReactOS, in short. [FEATURES.md](FEATURES.md) has the compl
 | Recognised as Windows 10 | NitroOS reports itself as Windows 10 (version 10.0, build 19045), so installers that check the Windows version carry on instead of refusing. |
 | All your CPUs and memory | Multi-processor support is on by default in both the 32-bit and 64-bit versions, and a 4 GB machine shows 3.99 GB of usable memory. |
 | Memory paging | On 64-bit, memory that programs are not using is moved to the paging file, so more programs fit. A program that asks for too much memory gets an error instead of bringing down the whole system. |
-| NTFS by default | A full read/write NTFS driver, based on the Linux kernel's NTFS code, with a journal that recovers the disk after a power cut, and a disk checker. Setup selects NTFS for you. |
+| NTFS by default | A full read/write NTFS driver, based on the Linux kernel's NTFS code, with a journal that recovers the disk after a power cut, and a disk checker. Setup selects NTFS for you. Windows can read a volume that NitroOS closed cleanly, and a volume stays writable after a power cut. |
 | IPv6 | IPv6 is on by default, as on Windows. NitroOS gets its addresses from your router, uses temporary private addresses for outgoing connections, supports DHCPv6, and chooses between IPv6 and IPv4 addresses the way Windows does. We tested it with a real home router: web pages and name lookups over IPv6 work. Its settings appear in the network connection properties, and you can turn IPv6 off with the same registry setting as on Windows. |
 | A firewall that is on | The firewall is on from the first boot. It filters incoming and outgoing traffic, stores its rules the same way Windows does, has the usual Control Panel and Advanced Security tools, and asks you when a blocked program tries to accept connections. |
 | Real sessions | The signed-in user runs in session 1 and services run in session 0, so programs that look at their session behave as they expect. `runas` starts a program in the caller's session. |
@@ -98,6 +98,11 @@ What NitroOS adds to ReactOS, in short. [FEATURES.md](FEATURES.md) has the compl
 | Flushed data survives a power cut | NTFS writes what a program flushed to the disk before the flush returns, and a volume left damaged by a power cut is repaired at the next start. |
 | Remote Desktop | An optional add-on in Features: see and control the console session from another computer. Administrators only. |
 | Kernel debugging kit | A second kernel with the Windows kernel debugger protocol and a boot entry for it, for debugging drivers over a serial link. |
+| App packages | `.msix` and `.appx` packages (and bundles) can be installed. Their signatures are checked, and Start menu entries, execution aliases and URL protocols are created. Programs and Features lists and removes the packages of the current user. |
+| A console that follows its window | The console re-wraps its text when the buffer width changes and follows its window when it is resized or maximized; a pseudo console works for editors' terminals. |
+| UEFI computers | The loader carries an SBAT section for Secure Boot shims, NVMe system disks and PCI display adapters without a driver start on EFI firmware, and Setup installs onto disks with 4 KiB sectors. |
+| ReFS, read-only (beta) | An optional driver in Features reads ReFS volumes made by Windows 10. It is read-only and based on the linux-refs project. |
+| Mount an ISO | An ISO file mounts as a read-only virtual CD drive from its Mount verb. |
 | Security hardening | Registry key permissions are enforced on every open, create and delete. Objects carry integrity levels, services have their own identities, desktops are separated, system secrets are stored encrypted, and many security fixes across the kernel, the registry, sign-in, the graphics subsystem and networking are in this release. Browsers run inside their security sandbox. |
 
 > [!TIP]
@@ -145,10 +150,12 @@ NitroOS in motion; all videos are on [nitroos.org](https://nitroos.org/#videos).
 
 ## Screenshots
 
-Unedited screen captures of the 64-bit version. Click a picture to see it full size; [SCREENSHOTS.md](SCREENSHOTS.md) has all of them, with notes on which build each one comes from.
+Unedited screen captures of the 64-bit version; the first two rows are from release 2026.12-2. Click a picture to see it full size; [SCREENSHOTS.md](SCREENSHOTS.md) has all of them, with notes on which build each one comes from.
 
 | | |
 |---|---|
+| <a href="docs/img/2026.12-2-desktop.png"><img src="docs/img/2026.12-2-desktop.png" alt="The desktop after a fresh install of 2026.12-2"></a><br>The desktop after a fresh install of 2026.12-2 | <a href="docs/img/2026.12-2-about.png"><img src="docs/img/2026.12-2-about.png" alt="About NitroOS: version 2026.12-2"></a><br>About NitroOS, version 2026.12-2 |
+| <a href="docs/img/2026.12-2-console-resize.png"><img src="docs/img/2026.12-2-console-resize.png" alt="A maximized console window with its text re-wrapped to the new width"></a><br>A maximized console window: the text is re-wrapped to the new width | <a href="docs/img/2026.12-2-refs-read.png"><img src="docs/img/2026.12-2-refs-read.png" alt="A Windows-made ReFS volume read with the ReFS add-on"></a><br>A Windows-made ReFS volume, read with the ReFS add-on |
 | <a href="docs/img/nitro-desktop.webp"><img src="docs/img/nitro-desktop.webp" alt="The desktop"></a><br>The desktop | <a href="docs/img/nitro-winver.webp"><img src="docs/img/nitro-winver.webp" alt="About NitroOS: Windows version 10.0, build 19045, with 3.99 GB of 4 GB of memory usable *"></a><br>About NitroOS: Windows version 10.0, build 19045, with 3.99 GB of 4 GB of memory usable * |
 | <a href="docs/img/nitro-browser.webp"><img src="docs/img/nitro-browser.webp" alt="Chrome showing nitroos.org *"></a><br>Chrome showing nitroos.org * | <a href="docs/img/nitro-firefox-64-32.webp"><img src="docs/img/nitro-firefox-64-32.webp" alt="64-bit and 32-bit Firefox running together; Task Manager marks the 32-bit processes with *32"></a><br>64-bit and 32-bit Firefox running together; Task Manager marks the 32-bit processes with `*32` |
 
@@ -156,24 +163,21 @@ Unedited screen captures of the 64-bit version. Click a picture to see it full s
 
 ## Download
 
-Release `2026.12-1` comes in two versions: 64-bit (which also runs 32-bit programs) and 32-bit. The ISO files are hosted on repo.nitroos.org; check them against `SHA256SUMS`.
+Release `2026.12-2` comes in two versions: 64-bit (which also runs 32-bit programs) and 32-bit. The ISO files are hosted on repo.nitroos.org; check them against `SHA256SUMS`.
 
 | File | Size | SHA-256 |
 |---|---|---|
-| [reactos-nitro-2026.12-1-amd64-wow64-Release.iso](https://repo.nitroos.org/releases/nitro-2026.12-1/reactos-nitro-2026.12-1-amd64-wow64-Release.iso) | 833,617,920 bytes | `05739e163fefa29ac1a06029e1a8706362032089c57dec92d27b88916803b0dd` |
-| [reactos-nitro-2026.12-1-i386-Release.iso](https://repo.nitroos.org/releases/nitro-2026.12-1/reactos-nitro-2026.12-1-i386-Release.iso) | 501,219,328 bytes | `d11d8bf5996f75c21e40cfcea251de6e5e838ec5342544c844f97ecb759c016d` |
-| [SHA256SUMS](https://repo.nitroos.org/releases/nitro-2026.12-1/SHA256SUMS) | | |
+| [reactos-nitro-2026.12-2-amd64-wow64-Release.iso](https://repo.nitroos.org/releases/nitro-2026.12-2/reactos-nitro-2026.12-2-amd64-wow64-Release.iso) | 844,103,680 bytes | `44bc2953cda7255376d2151613aa3b3d96be860dd8f5e5268f752093bc1bf722` |
+| [reactos-nitro-2026.12-2-i386-Release.iso](https://repo.nitroos.org/releases/nitro-2026.12-2/reactos-nitro-2026.12-2-i386-Release.iso) | 507,510,784 bytes | `ccb33a88b2a7801a3f55f8c67e266f13cb3c366ae0706a2f8a3aebbdfca80cc2` |
+| [SHA256SUMS](https://repo.nitroos.org/releases/nitro-2026.12-2/SHA256SUMS) | | |
 
-Ready-made virtual disk images of the 64-bit system (4 GiB disk that grows at the first start; each copy asks for a computer name and an Administrator password and gets its own identity). Check them against [SHA256SUMS](https://repo.nitroos.org/releases/nitro-2026.12-1/images/SHA256SUMS). There is no VHDX for Hyper-V in this release; install from the ISO there.
+Ready-made virtual disk images of the 64-bit system. Check them against [SHA256SUMS](https://repo.nitroos.org/releases/nitro-2026.12-2/images/SHA256SUMS).
 
 | Image | Size | SHA-256 |
 |---|---|---|
-| [nitroos-2026.12-1-amd64-bios.qcow2](https://repo.nitroos.org/releases/nitro-2026.12-1/images/nitroos-2026.12-1-amd64-bios.qcow2): QEMU/KVM and Proxmox VE, BIOS (SeaBIOS) | 366,215,168 bytes | `6c95eeb1062220dc3611600c230a27129fdaaf96a88df140acc2a7dfa86e1000` |
-| [nitroos-2026.12-1-amd64-uefi.qcow2](https://repo.nitroos.org/releases/nitro-2026.12-1/images/nitroos-2026.12-1-amd64-uefi.qcow2): QEMU/KVM and Proxmox VE, UEFI (OVMF; on Proxmox create the EFI disk without pre-enrolled keys) | 366,346,240 bytes | `77509e1ebc80576951f8dc9e5a64d3244fda064b1e36eed0b1a31fb6273c7232` |
-| [nitroos-2026.12-1-amd64-bios.vdi](https://repo.nitroos.org/releases/nitro-2026.12-1/images/nitroos-2026.12-1-amd64-bios.vdi): VirtualBox disk (Windows 10 64-bit type, PIIX3 chipset, SATA, EFI off) | 867,189,248 bytes | `edd6320e421e4c49f34a1c47e71caddba32247116751c5f9d4516c9497898ad0` |
-| [nitroos-2026.12-1-amd64-bios.ova](https://repo.nitroos.org/releases/nitro-2026.12-1/images/nitroos-2026.12-1-amd64-bios.ova): VirtualBox appliance (File > Import Appliance with the defaults) | 356,618,240 bytes | `1ef7da065b9c42a173d63b951c82d637f2a29739e3b2ae0094fb33efd8e0e83f` |
+| [[HYPERVISOR-IMAGES-ROWS: the coordinator fills the rows for the qcow2 (BIOS and UEFI), VDI and OVA images in the form of the 2026.12-1 rows, from the manifest (not built yet)]] | | |
 
-The source code and a single patch against the ReactOS base are attached to the [GitHub release](https://github.com/nitroos-org/releases/releases/tag/nitro-2026.12-1) (`reactos-nitro-2026.12-1-src.tar.gz`, `nitro-2026.12-1-over-a3772c9df2a.cumulative.patch`, `SHA256SUMS`). Older releases: [`repo.nitroos.org/releases/`](https://repo.nitroos.org/releases/).
+The source code and a single patch against the ReactOS base are attached to the [GitHub release](https://github.com/nitroos-org/releases/releases/tag/nitro-2026.12-2) ([[SOURCE-AND-PATCH-FILE-NAMES: the coordinator sets the names of the source tarball and the cumulative patch once they are built]], `SHA256SUMS`). Older releases: [`repo.nitroos.org/releases/`](https://repo.nitroos.org/releases/).
 
 Choose the 64-bit ISO unless you need a 32-bit system; all screenshots on this page are from the 64-bit version.
 
@@ -190,7 +194,7 @@ Choose the 64-bit ISO unless you need a 32-bit system; all screenshots on this p
    qemu-img create -f raw nitroos.img 20G
    qemu-system-x86_64 -machine pc,accel=kvm -cpu host -smp 4 -m 4096 \
      -drive file=nitroos.img,format=raw,if=ide \
-     -drive file=reactos-nitro-2026.12-1-amd64-wow64-Release.iso,media=cdrom,if=ide \
+     -drive file=reactos-nitro-2026.12-2-amd64-wow64-Release.iso,media=cdrom,if=ide \
      -boot order=d -netdev user,id=n0 -device e1000,netdev=n0 \
      -device VGA -usb -device usb-tablet
    ```
@@ -204,19 +208,23 @@ Choose the 64-bit ISO unless you need a 32-bit system; all screenshots on this p
 
 ## Known limitations
 
-From the 2026.12-1 release notes and our own testing (the [changelog](CHANGELOG.md) has the complete list):
+From the 2026.12-2 release notes and our own testing (the [changelog](CHANGELOG.md) has the complete list):
 
 - NitroOS is alpha software. It has been tested in QEMU/KVM, Proxmox VE, VirtualBox and Hyper-V generation 1 virtual machines, not on real hardware; in particular, the interrupt handling for real multi-processor machines (the APIC HAL) is not covered. VMware was not tested.
-- Hyper-V generation 2 is not supported. VirtualBox with the ICH9 chipset does not find its disk (use the default PIIX3 chipset; a fix is planned for 2026.12-2). A VirtualBox NVMe system disk does not work (use SATA, IDE or VirtIO). Proxmox UEFI machines with pre-enrolled Secure Boot keys (the Windows 11 preset) do not start the installer: create the EFI disk without pre-enrolled keys or turn Secure Boot off.
+- Hyper-V generation 2 is not supported. VirtualBox with the ICH9 chipset does not find its disk (use the default PIIX3 chipset). A VirtualBox NVMe system disk does not work (use SATA, IDE or VirtIO). Proxmox UEFI machines with pre-enrolled Secure Boot keys (the Windows 11 preset) do not start the installer: create the EFI disk without pre-enrolled keys or turn Secure Boot off.
 - ext2/3/4 and btrfs volumes are not mounted by default and show as unformatted. To mount them, run `sc config ext2fs start= demand` or `sc config btrfs start= demand` as an administrator, only for disks you trust: the driver then reads every such disk that is attached, and a damaged or crafted disk could stop the system. ext4 volumes created with the `64bit` feature are not readable.
+- After a power loss or a hard reset, start NitroOS on the drive first, before it goes to Windows or Linux: until NitroOS has started on it once, Windows and Linux may not open the drive, may show recently created files as missing, and Windows reports the drive as needing repair. Do not format the drive and do not run `chkdsk /f` on it from another system before that. After a normal shutdown the drive can go to Windows directly.
 - An NTFS volume that NitroOS has not closed cleanly itself is checked when it is first mounted (about 3 seconds per 100,000 files, once).
+- [[CONDITIONAL-UEFI-INSTALL: drop the line if the loader keep-out fix is green]] With the UEFI firmware build OVMF from edk2 2025.11, an installation stops when Setup restarts the virtual machine after copying the files; turning the virtual machine off and on again lets it go on.
+- ReFS is read-only and a beta: no named streams and no log replay.
+- Programs that need a virtual machine platform (for example the Cowork feature of [[APP-NAME]]) do not work: NitroOS has none.
 - SMB: client only. A connection lost for more than about 15 seconds while requests are in flight loses its open files; there is no server and there are no durable handles.
 - Remote Desktop is for Administrators only. Registry virtualization is not implemented.
 - The ReactOS name still appears in some places; we have not checked every dialog and installer page.
 - Word installs and starts, but does not run yet: it stops at its licence check.
 - The VS Code integrated terminal needs `terminal.integrated.windowsUseConptyDll` set to `false`; its default GPU renderer can draw garbled text (set `terminal.integrated.gpuAcceleration` to `off`).
 - On the 32-bit system Firefox can crash while it shuts down (once in 217 start-and-close rounds of our 8-hour test on the 32-bit debug build).
-- Programs that flush after every small write are up to 1.7 times slower than in 2026.11-2 on a disk where a flush costs, because flushed data now survives a power cut.
+- Programs that flush after every small write are slower than in 2026.11-2 on a disk where a flush costs, because flushed data survives a power cut (2026.12-1).
 - Some IPv6 and IPv4 multicast details differ from what programs may expect (the changelog lists them).
 - Firewall rules that are limited to a particular service (`service=<name>`) do not let traffic in yet. They never let in more than the rule says.
 - The NTFS driver keeps recently used file information in memory, up to about 2.6 % of RAM. This is by design, and the memory is given back when it runs low.
@@ -229,13 +237,13 @@ From the 2026.12-1 release notes and our own testing (the [changelog](CHANGELOG.
 
 ## What is next
 
-What we are working on after 2026.12-1. These are goals, not promises: the release notes will say what made it in.
+What we are working on after 2026.12-2. These are goals, not promises: the release notes will say what made it in.
 
 | Area | Status | Goal |
 |---|---|---|
 | Faster | in progress | Match or beat Windows 10 across our benchmarks. |
 | More hypervisors | planned | The VirtualBox ICH9 chipset, and the remaining cases listed under known limitations. |
-| File sharing | planned | The SMB client is in 2026.12-1; the SMB server and durable handles come later. |
+| File sharing | planned | The SMB client is there since 2026.12-1; the SMB server and durable handles come later. |
 | Office | in progress | Word installs and reaches its Start screen; next is getting it past its licence check. |
 | Security | daily | Security fixes across the kernel, the graphics subsystem and networking, every day. |
 
@@ -243,7 +251,7 @@ What we are working on after 2026.12-1. These are goals, not promises: the relea
 
 ## Build from source
 
-Every release is tagged in the development repository: [`nitro-2026.12-1`](https://github.com/nitroos-org/reactos/releases/tag/nitro-2026.12-1) in [nitroos-org/reactos](https://github.com/nitroos-org/reactos). The source tarball and the cumulative patch are attached to the release; applying the patch to upstream `a3772c9df2a` with `git apply --binary` gives exactly the tagged tree. Build it as you would build ReactOS, with the ReactOS Build Environment (RosBE). For the 64-bit version that runs 32-bit programs, add `-DBUILD_WOW64_ENABLED=ON -DSYSWOW64=ON`; a 64-bit Release build without `SYSWOW64` hangs during unattended installation.
+Every release is tagged in the development repository: [`nitro-2026.12-2`](https://github.com/nitroos-org/reactos/releases/tag/nitro-2026.12-2) in [nitroos-org/reactos](https://github.com/nitroos-org/reactos). The source tarball and the cumulative patch are attached to the release; applying the patch to upstream `9425bc51790` with `git apply --binary` gives exactly the tagged tree. Build it as you would build ReactOS, with the ReactOS Build Environment (RosBE). For the 64-bit version that runs 32-bit programs, add `-DBUILD_WOW64_ENABLED=ON -DSYSWOW64=ON`; a 64-bit Release build without `SYSWOW64` hangs during unattended installation.
 
 ---
 
@@ -258,7 +266,7 @@ NitroOS is developed with AI coding agents under the direction of a human mainta
 
 ## Relationship to ReactOS
 
-NitroOS is built on [ReactOS](https://reactos.org): the kernel, the Win32 subsystem and most of the user mode come from the ReactOS project and its contributors, and we merge the latest ReactOS code regularly (this release is based on `a3772c9df2a` from 24 November 2026 and includes three synchronisations since 2026.11-2). [UPSTREAM.md](UPSTREAM.md) explains what we change and why NitroOS has its own NTFS driver. NitroOS is not the ReactOS project and is not supported by it; please report NitroOS bugs in this repository. "ReactOS" is a trademark of the ReactOS project. "Windows" and the other product names in screenshots belong to their owners and are used only to show what NitroOS is compatible with.
+NitroOS is built on [ReactOS](https://reactos.org): the kernel, the Win32 subsystem and most of the user mode come from the ReactOS project and its contributors, and we merge the latest ReactOS code regularly (this release is based on `9425bc51790` from 5 December 2026 and includes one synchronisation since 2026.12-1). [UPSTREAM.md](UPSTREAM.md) explains what we change and why NitroOS has its own NTFS driver. NitroOS is not the ReactOS project and is not supported by it; please report NitroOS bugs in this repository. "ReactOS" is a trademark of the ReactOS project. "Windows" and the other product names in screenshots belong to their owners and are used only to show what NitroOS is compatible with.
 
 ## Licence
 
@@ -282,6 +290,7 @@ NitroOS stands on the work of many open-source projects. Thank you.
 - **[Little CMS](https://www.littlecms.com)**: Marti Maria's colour management library, in the colour system (as Wine bundles it).
 - **[IANA time zone database](https://www.iana.org/time-zones)**: the time zone rules, together with the Windows zone names from Unicode CLDR.
 - **[FFmpeg](https://ffmpeg.org)**: the optional AAC audio decoders.
+- **[linux-refs](https://github.com/nvaert1986/linux-refs)**: the ReFS reader behind the optional read-only ReFS driver ([[REFS-CREDIT: the owner's wording]] we use its code unchanged and add the Windows file-system front end).
 - **[WinFsp](https://winfsp.dev)**: Bill Zissimopoulos's framework for file systems that run as ordinary programs (an optional feature).
 - **[dosfstools](https://github.com/dosfstools/dosfstools)**: the FAT disk checker.
 - **[PowerShell and Scoop](https://github.com/PowerShell/PowerShell)**: PowerShell 7, preinstalled from Microsoft's official package, and the Scoop package manager (an optional feature).
