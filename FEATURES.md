@@ -2,14 +2,14 @@
 
 [← Back to the front page](README.md)
 
-Everything on this page refers to release `2026.11-2` (17 November 2026) unless it says otherwise.
+Everything on this page refers to release `2026.12-2` (RELEASE-DATE) unless it says otherwise.
 
 - [Major enhancements](#major-enhancements)
 - [Technical details](#technical-details)
 
 ## Major enhancements
 
-What NitroOS adds to ReactOS, as of release 2026.11-2.
+What NitroOS adds to ReactOS, as of release 2026.12-2.
 
 | | |
 |---|---|
@@ -18,8 +18,11 @@ What NitroOS adds to ReactOS, as of release 2026.11-2.
 | 32-bit and 64-bit programs together | The 64-bit version also runs 32-bit programs, as Windows does. You can run 64-bit and 32-bit Firefox at the same time; Task Manager marks the 32-bit ones with `*32`. |
 | .NET Framework 4.8 and PowerShell 7 | Programs written for .NET Framework 4.8 run. PowerShell 7 comes preinstalled, including its network, storage, scheduled-task and local-account modules. |
 | Recognised as Windows 10 | NitroOS reports itself as Windows 10 (version 10.0, build 19045), so installers that check the Windows version carry on instead of refusing. |
-| Optional features | The Features dialog (or `featmgr` on the command line) installs extras with one click: PowerShell 7, the Scoop package manager, .NET Framework 4.8, Firefox, an AAC audio decoder, software 3D graphics and WinFsp. |
+| Optional features | The Features dialog (or `featmgr` on the command line) installs extras with one click: PowerShell 7, the Scoop package manager, .NET Framework 4.8, Firefox, an AAC audio decoder, the OpenSSH client, Remote Desktop, a read-only ReFS driver (beta), software 3D graphics and WinFsp. |
 | Terminals and scheduled tasks | Modern terminals work: the VS Code terminal, Windows Terminal and PowerShell 7. Scheduled tasks run, so programs can keep themselves up to date. |
+| App packages | `.msix` and `.appx` packages (and bundles) can be installed. Their signatures are checked, and a deployment service stages and registers them for the user. They get Start menu entries, execution aliases and URL protocols; Programs and Features lists and removes the packages of the current user, and `shell:AppsFolder` lists them. |
+| Mount an ISO | An ISO file mounts as a read-only virtual CD drive from its Mount verb and is ejected from the shell. |
+| Unattended Setup | Setup reads a subset of `autounattend.xml` as its answer file, with component selection and optional growth of the system volume, and stops before it writes to a disk the file does not name. |
 | **System** | |
 | All your CPUs and memory | Multi-processor support is on by default in both the 32-bit and 64-bit versions, and a 4 GB machine shows 3.99 GB of usable memory. |
 | Memory paging | On 64-bit, memory that programs are not using is moved to the paging file, so more programs fit. A program that asks for too much memory gets an error instead of bringing down the whole system. |
@@ -27,10 +30,12 @@ What NitroOS adds to ReactOS, as of release 2026.11-2.
 | Accurate time in virtual machines | The clock stays accurate even under heavy load (drift of 0.004% or less). |
 | **Files and storage** | |
 | Disk Management | A Windows 7-style Disk Management tool that draws each disk and its partitions. Right-click a partition to create, format, extend or shrink a volume or change its drive letter, or set up a new disk as MBR or GPT. If an option is greyed out, the status bar tells you why. Before it changes anything, it checks that the disk is still the way you saw it, and afterwards it checks the result. |
-| NTFS by default | A full read/write NTFS driver, based on the Linux kernel's NTFS code, with a journal that recovers the disk after a power cut, and a disk checker. Setup selects NTFS for you. |
+| NTFS by default | A full read/write NTFS driver, based on the Linux kernel's NTFS code, with a journal that recovers the disk after a power cut, and a disk checker. Setup selects NTFS for you. The first records of the file table and their mirror copy are written in a fixed order, shutdown waits for the volume writes, and a cleanly closed volume mounts in Windows. |
 | Btrfs | Updated to WinBtrfs 1.10, with our own fixes: disks formatted on current Linux systems open, `format /FS:BTRFS` works, and drive letters stay the same. |
 | Faster file writes | Programs that write large files straight to disk, such as databases and installers, write about 1.5 to 2 times faster than in the previous release in our tests, because NTFS now records several such writes in its journal at once. A file's data still reaches the disk before its new size is recorded. |
 | WinFsp | WinFsp installs, so file systems written as ordinary programs can be mounted as drive letters or network paths. |
+| ReFS, read-only (beta) | An optional driver in Features reads ReFS 3.4 volumes made by Windows 10, with access taken from the security descriptors on the disk. It is read-only, has no named streams and no log replay, and is based on the linux-refs project. |
+| Disks with 4 KiB sectors | Setup installs onto them on BIOS and UEFI computers, and NTFS volumes on them are formatted and mounted read-write. |
 | **Devices and graphics** | |
 | A dependable Device Manager | A device you disable stays disabled after a restart (the boot disk is protected from this). If enabling or disabling a device fails, you are told. Installing a new driver for a running device restarts the device so the new driver takes effect. Driver installation runs in a protected system service. |
 | Graphics | A display driver for virtio-gpu virtual machines, optional software OpenGL and Vulkan on 64-bit, and the first parts of Windows' modern composition interfaces, enough for WebView2 and Edge to draw their windows. |
@@ -38,15 +43,60 @@ What NitroOS adds to ReactOS, as of release 2026.11-2.
 | IPv6 | IPv6 is on by default, as on Windows. NitroOS gets its addresses from your router, uses temporary private addresses for outgoing connections, supports DHCPv6, and chooses between IPv6 and IPv4 addresses the way Windows does. We tested it with a real home router: web pages and name lookups over IPv6 work. Its settings appear in the network connection properties, and you can turn IPv6 off with the same registry setting as on Windows. |
 | A firewall that is on | The firewall is on from the first boot. It filters incoming and outgoing traffic, stores its rules the same way Windows does, has the usual Control Panel and Advanced Security tools, and asks you when a blocked program tries to accept connections. |
 | Networking without administrator rights | Programs running as a standard user can use the network normally. `ipconfig` and `net` show the same output as on Windows, and the HTTP Server API, `netsh portproxy` and TLS through schannel work. |
-| Security hardening | Registry keys carry real permissions that are inherited as on Windows (checked and logged, not yet enforced), a secure random number generator, many security fixes across the kernel, the graphics subsystem and networking, and browsers that run inside their security sandbox. |
+| Security hardening | Registry key permissions are enforced on every open, create and delete. Objects carry integrity levels, services have their own identities, desktops are separated, system secrets are stored encrypted, and many security fixes across the kernel, the registry, sign-in, the graphics subsystem and networking are in each release. Browsers run inside their security sandbox. |
+| Real sessions | The signed-in user runs in session 1 and services run in session 0. `runas` starts a program in the caller's session. |
+| Windows file sharing (SMB client) | `net use`, Map Network Drive and Explorer work with SMB shares, with explicit credentials. Client only: there is no SMB server. |
+| Remote Desktop | An optional add-on in Features: see and control the console session from another computer. Administrators only. |
 | **Desktop** | |
+| A console that follows its window | The console re-wraps its text when the buffer width changes and follows its window when it is resized or maximized, with one resize event; seven behaviours match Windows 10, reads and writes of 64 KB and more work, and WinEvent hooks (screen readers, automation tools) get the console events. |
+| UEFI computers | The loader carries an SBAT section so a Secure Boot shim can start it, NVMe system disks and PCI display adapters without a driver start on EFI firmware, and an unattended Setup ends as a failed install when the firmware cannot start from the chosen disk. |
 | A nicer desktop | Sharper LCD text, extra open fonts, a Windows-style crash report dialog, copy and paste in the console with Ctrl+C and Ctrl+V or the mouse, and Windows installed to `C:\Windows`. |
 
 How fast it is: see the [speed table](README.md#speed) and [BENCHMARKS.md](BENCHMARKS.md).
 
 ## Technical details
 
-For developers: the main changes and notable bug fixes in 2026.11-2, grouped by area. The release contains 453 changes in total; the [changelog](CHANGELOG.md) lists every one, with a link to its commit.
+For developers: the main changes of 2026.12-2, grouped by area. 555 changes are listed in the [changelog](CHANGELOG.md), each with a link to its commit; fixes of security problems are named after the release.
+
+### NTFS and storage
+
+NTFS-NG writes `$MFT` records before their mirror copies, makes the mirror copies of records 1-3 equal at mount, grows `$MFT` as new records, then record 0 with its mirror copy, then the rest, and splits the root directory index by copy. It writes clean restart pages into `$LogFile` at a clean close and at format, waits for its volume writes before the system shutdown finishes, keeps a cluster reserve for names on a full volume, and its check finds and repairs more kinds of damage (unlinked index blocks, broken EA pairs, short bitmaps). Volumes with 512-byte to 2 KiB clusters get a log file of whole 4 KiB pages and run with the journal. A read-only ReFS driver (linux-refs reader, GPL-2.0-only, with an NT front end) is an optional feature, and FAT volumes that no file system mounts can be checked and repaired by `chkdsk` and `autochk`.
+
+<sub>Bug fixes in these areas: NTFS 43, FAT 7, other file systems 1, storage and drivers 28</sub>
+
+### Console and csrss
+
+The console re-wraps text on a width change, follows its window with one resize event, keeps a width a program set, writes and reads sizes of 64 KB and more, raises WinEvent hooks, and has a console driver (`condrv.sys`). Seven behaviours were measured against Windows 10 (history limits, history shrink, negative window origin, window size at start, buffer raised to the window, recall position, read region outside the buffer).
+
+<sub>Bug fixes in this area: 46</sub>
+
+### App packages, accessibility and the shell
+
+A package manager and a deployment service (sandboxed worker, caller classes, journal) install, stage, provision and remove `.msix` and `.appx` packages, with execution aliases, protocol registrations, packaged services and firewall rules, and the user side of registration in the caller's process. `shell:AppsFolder` lists Start menu shortcuts and packaged applications. UI Automation gains pattern providers for the MSAA proxy, and Oleacc serves the window parts.
+
+<sub>Bug fixes in these areas: packaged apps 32, accessibility and UI Automation 11, shell 5</sub>
+
+### Kernel, memory manager and registry
+
+Memory manager fixes (protection changes, page lock counts, paging-file views, write watch, execute-write-copy views), job object limits, token and descriptor rules, the registry (`NtSaveKey`, `RtlOpenCurrentUser`), and the amd64 interrupt, APC and context paths.
+
+<sub>Bug fixes in these areas: Ke/HAL/amd64 8, Mm/Cc 24, Ob/Se/Ps/Ex/registry 27</sub>
+
+### Display, win32k, WoW64 and system DLLs
+
+win32k and GDI behaviour measured against Windows 10 (clipboard, hooks, scroll bars, LineTo, CreateDIBSection), the 32-bit view of the 64-bit system (audio, hooks), and new exports in advapi32, ntdll, kernel32, cfgmgr32 and others.
+
+<sub>Bug fixes in these areas: win32k/GDI/USER 108, WoW64 26, user-mode system DLLs 36</sub>
+
+### Networking, services and setup
+
+Afd, tcpip and WinHTTP fixes, the service control manager (status handles, notification registrations, per-process serialisation of controls), and Setup (`autounattend.xml` subset, UEFI loader with SBAT and firmware framebuffer, 4 KiB sector disks).
+
+<sub>Bug fixes in these areas: networking 55, services and security 30, setup and boot 13</sub>
+
+### Earlier release: 2026.11-2
+
+The sections below describe 2026.11-2 and are kept for reference. The release contained 453 changes in total.
 
 ### Networking and IPv6
 
