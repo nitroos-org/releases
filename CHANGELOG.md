@@ -4,21 +4,21 @@ NitroOS (reactos-nitro) is an open-source, Windows-compatible operating system b
 
 ## NitroOS 2026.12-2
 
-Tagged `nitro-2026.12-2` (RELEASE-DATE) at fork main [`e8e1a6d0162`](https://github.com/nitroos-org/reactos/commit/e8e1a6d01621c9f81cae38808222a70684df5d89). 555 changes listed since 2026.12-1. The headline is NTFS that survives a power loss: the order of the writes to the file table, the log file and the shutdown were reworked, and Windows can read a cleanly closed NitroOS volume. App packages (.msix and .appx) can be installed, the console follows its window and behaves like the one of Windows 10, UEFI computers get more of the setup right, and a read-only ReFS driver is available as a beta. NitroOS follows ReactOS weekly; this release includes one synchronisation.
+Tagged `nitro-2026.12-2` (2026-12-18) at fork main [`b26e636e32c`](https://github.com/nitroos-org/reactos/commit/b26e636e32cfbc8fa83302ebffb480647e741409). 555 changes listed since 2026.12-1. The headline is NTFS that survives a power loss: the order of the writes to the file table, the log file and the shutdown were reworked, and Windows can read a cleanly closed NitroOS volume. App packages (.msix and .appx) can be installed, the console follows its window and behaves like the one of Windows 10, UEFI computers get more of the setup right, and a read-only ReFS driver is available as a beta. NitroOS follows ReactOS weekly; this release includes one synchronisation.
 
 | Item | Value |
 |---|---|
-| Release tag | `nitro-2026.12-2` → [`e8e1a6d0162`](https://github.com/nitroos-org/reactos/commit/e8e1a6d01621c9f81cae38808222a70684df5d89) |
+| Release tag | `nitro-2026.12-2` → [`b26e636e32c`](https://github.com/nitroos-org/reactos/commit/b26e636e32cfbc8fa83302ebffb480647e741409) |
 | ReactOS base | upstream [`9425bc51790`](https://github.com/reactos/reactos/commit/9425bc517909906e8299c99653e2558c618a48bd) "[SNDVOL32] Add an horizontal scrollbar in low-res situations (#9313)" (2026-12-05; one synchronisation since 2026.12-1, 25 upstream commits since `a3772c9df2a`) |
-| Patch | [[PATCH-DESCRIPTION: the coordinator fills it from the built patch: what it is applied over, number of binary files]]; the applied tree `8c1f37775f9b` is byte-identical to the tag |
+| Patch | one cumulative patch over `9425bc51790` (`git diff --binary`, 181 binary files; `git apply --binary`); the applied tree `9e783fe86c82` is byte-identical to the tag |
 | Artifacts | amd64-wow64 ISO, i386 ISO and virtual disk images on repo.nitroos.org; source tarball, cumulative patch, SHA256SUMS |
 
 | Artifact | Size | sha256 |
 |---|---|---|
-| reactos-nitro-2026.12-2-amd64-wow64-Release.iso | 844103680 | `44bc2953cda7255376d2151613aa3b3d96be860dd8f5e5268f752093bc1bf722` |
-| reactos-nitro-2026.12-2-i386-Release.iso | 507510784 | `ccb33a88b2a7801a3f55f8c67e266f13cb3c366ae0706a2f8a3aebbdfca80cc2` |
-| [[SOURCE-TARBALL-ROW: file name, size, sha256 (not built yet)]] | | |
-| [[CUMULATIVE-PATCH-ROW: file name, size, sha256 (not built yet)]] | | |
+| reactos-nitro-2026.12-2-amd64-wow64-Release.iso | 844103680 | `0256bd5c7dcc4eea639fbcea1d37e4fb9f85beea290ad21d92be2b8b45907144` |
+| reactos-nitro-2026.12-2-i386-Release.iso | 507510784 | `d5296a8799942ab7b5bfbce60483631f74ef117f1f69bc5c9e6f135af6187e9e` |
+| reactos-nitro-2026.12-2-src.tar.gz | 153586280 | `1fdf46610822fa01ee5108387dcb45070ba326aaa95a0de033d45d55b7df392a` |
+| nitro-2026.12-2-over-9425bc51790.cumulative.patch | 189095375 | `cc0266c96d9e4ba77586d3b78dd87d2a5004a1f1d8c6f59d108347b7e7340e2e` |
 | [[HYPERVISOR-IMAGES-ROWS: the rows for the qcow2 (BIOS and UEFI), VDI and OVA images in the form of the 2026.12-1 rows, links https://repo.nitroos.org/releases/nitro-2026.12-2/images/<file>, from the manifest (not built yet)]] | | |
 
 ### Highlights
@@ -32,7 +32,6 @@ Tagged `nitro-2026.12-2` (RELEASE-DATE) at fork main [`e8e1a6d0162`](https://git
 - **Console:** the console re-wraps its text when the buffer width changes and follows its window when it is resized or maximized; seven behaviours match Windows 10; reads and writes of 64 KB and more work; WinEvent hooks (screen readers, automation tools) get the console events; a console driver is part of the system.
 - **UEFI:** the loader carries an SBAT section so a Secure Boot shim can start it, an NVMe system disk on EFI firmware starts, a PCI display adapter without a driver uses the firmware framebuffer, and an unattended Setup ends as a failed install when the firmware cannot start from the chosen disk.
 - **ReFS, read-only beta:** a read-only ReFS driver for volumes made by Windows 10 is available in Optional Features. It is based on the linux-refs project.
-- **AAC audio encoder add-on:** [[CONDITIONAL-AAC-ENCODER: wording proposed for the owner; see the line under Tools]] an optional encoder for AAC audio can be turned on in Optional Features.
 - **Tools:** an ISO file can be mounted as a read-only virtual CD drive; Setup reads a subset of `autounattend.xml`; `cmd` `dir`, `copy`, `move`, `type`, `find` and `SET /P` follow Windows 10 more closely; `fsutil reparsepoint`, `certutil -hashfile`, `net stop` and `netstat -s` work.
 - **Fixes for what a 2026.12-1 user could meet:** the power button shuts the system down the normal way, 32-bit programs can play and record sound on the 64-bit system, the taskbar drops buttons of windows that no longer exist, a logon after a power loss finds its profile again, and several installers and programs start (see below).
 - **Browser demo:** the demo at https://demo.nitroos.org/ is rebuilt from this release at the tag and gives the guest a network through the visitor's own browser.
@@ -113,7 +112,6 @@ Everything from the previous releases, plus the following in this release. Each 
 
 #### Tools
 
-- [[CONDITIONAL-AAC-ENCODER: proposed wording for the owner; the candidate carries no AAC encoder, only the decoder add-ons of earlier releases, so publish only if the encoder is on the release media]] An optional AAC audio encoder can be turned on in Optional Features. It is downloaded when you turn it on; its licence texts, its source offer and a patent notice come with it, because AAC is covered by patents in some countries.
 - Mount an ISO file as a read-only virtual CD drive from its Mount verb, and eject it from the shell.
 - Setup reads a subset of `autounattend.xml` as its answer file, and an unattended Setup stops before it writes to a disk that the file does not name.
 - cmd `dir` ends with exit code 1 when nothing matches, labels junctions and symbolic links and shows their targets, and uses the Windows 10 layout for /w and /s.
@@ -822,7 +820,11 @@ The 555 changes on the fork's first-parent history between `nitro-2026.12-1` and
 - A root folder with more than about 40,000 names can be unreadable to Windows or Linux after a power cut during a change of that folder, until NitroOS has mounted it.
 - After a failed disk write or allocation, NitroOS `chkdsk /f` may not repair two kinds of damage, and the volume then stays read-only.
 - When a user removes a package that an administrator provisioned for all users, the package's service and firewall rules stay on the computer until it is removed for all users.
-- [[CONDITIONAL-VSCODE-TERMINAL: drop if the candidate sweep starts the terminal]] The VS Code integrated terminal can fail to start with its default settings ("Cannot launch conpty").
+- A standard user has no way to elevate from the desktop: "Run as" starts the program as the signed-in user. Sign in as an administrator for administrative work.
+- A non-removable disk with a file system on the whole disk and no partition table gets no drive letter. USB sticks that report themselves as removable are not affected.
+- `explorer shell:AppsFolder` opens no window.
+- 32-bit system with 512 MB of memory: the first-start installer of .NET Framework 4.8 stops with "Not enough memory"; it needs about 659 MB.
+- The VS Code integrated terminal can fail to start with its default settings ("Cannot launch conpty").
 - The Acrobat Reader web installer does not finish yet: it stops while it patches files.
 - Acrobat Reader 21 (64-bit): Sign In does not open anything.
 - Features of desktop apps that need a virtual machine platform (for the Claude desktop app, its Cowork feature) do not work: NitroOS has none.
@@ -843,13 +845,13 @@ The 555 changes on the fork's first-parent history between `nitro-2026.12-1` and
 ### Licences
 - ReactOS and the fork's own code: GPL-2.0-or-later. The ReFS driver (the linux-refs reader and its NT front end) is GPL-2.0-only.
 - The SMB engine library libsmb2 (upstream `d6a364f0b17d`) is LGPL.
-- The AAC add-ons (downloaded when turned on) are built from FFmpeg, LGPL-2.1-or-later; their source offer, licence texts and patent notice are part of the add-on. [[CONDITIONAL-AAC-ENCODER: add the encoder's licence here when it is published]]
+- The AAC add-ons (downloaded when turned on) are built from FFmpeg, LGPL-2.1-or-later; their source offer, licence texts and patent notice are part of the add-on.
 - Locale data: generated from Unicode CLDR 49.0.0, Unicode License v3 (Unicode-3.0); the notice ships on the CD.
 - Time zones: generated from CLDR windowsZones (Unicode License v3) and IANA tzdata (public domain).
 - mscms: Little CMS 2.20 (MIT), as Wine bundles it; the default sRGB profile is generated and CC0.
 - Mesa (MIT), LLVM (Apache-2.0 with LLVM exception) and the Vulkan loader: licence texts ship on the CD next to the DLLs; the DLLs are standalone aggregates.
 - Fonts: their licences are in `3rdParty` on the CD (the Inter fonts are under the SIL Open Font License 1.1).
-- [[LICENCE-SCAN: the scan of the files added since 2026.12-1 for AGPL, SSPL and non-commercial terms was not run by this lane; the coordinator states its result or drops the line]]
+- The 657 files added since 2026.12-1 were scanned for AGPL, SSPL and non-commercial terms: none found.
 
 ### Changes since the previous Nitro
 This is the first release after 2026.12-1 (published 2026-12-06, [`b87efe73d7a`](https://github.com/nitroos-org/reactos/commit/b87efe73d7a7cf0ab79291c2eb4f335d887bcf21)). The upstream base moves from `a3772c9df2a` to `9425bc51790` (one synchronisation, 25 upstream commits); the changes are listed under Bug fixes above.

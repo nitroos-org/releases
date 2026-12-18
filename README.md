@@ -35,7 +35,7 @@
 
 NitroOS builds on ReactOS and adds what you need to use it every day: current 64-bit and 32-bit programs side by side, .NET Framework 4.8, PowerShell 7, NTFS as the default file system, a firewall that is switched on and IPv6 networking.
 
-**Latest release: `2026.12-2` (RELEASE-DATE)**, based on ReactOS commit [`9425bc51790`](https://github.com/reactos/reactos/commit/9425bc517909906e8299c99653e2558c618a48bd) (5 December 2026), with 555 changes listed since 2026.12-1. Unless a section says otherwise, everything on this page refers to that release.
+**Latest release: `2026.12-2` (2026-12-18)**, based on ReactOS commit [`9425bc51790`](https://github.com/reactos/reactos/commit/9425bc517909906e8299c99653e2558c618a48bd) (5 December 2026), with 555 changes listed since 2026.12-1. Unless a section says otherwise, everything on this page refers to that release.
 
 This repository (`nitroos-org/releases`, formerly "reactos-nitro") publishes the NitroOS releases: the installation ISOs, the source code of each release, the changelog and the benchmarks. Development happens in [nitroos-org/reactos](https://github.com/nitroos-org/reactos).
 
@@ -167,8 +167,8 @@ Release `2026.12-2` comes in two versions: 64-bit (which also runs 32-bit progra
 
 | File | Size | SHA-256 |
 |---|---|---|
-| [reactos-nitro-2026.12-2-amd64-wow64-Release.iso](https://repo.nitroos.org/releases/nitro-2026.12-2/reactos-nitro-2026.12-2-amd64-wow64-Release.iso) | 844,103,680 bytes | `44bc2953cda7255376d2151613aa3b3d96be860dd8f5e5268f752093bc1bf722` |
-| [reactos-nitro-2026.12-2-i386-Release.iso](https://repo.nitroos.org/releases/nitro-2026.12-2/reactos-nitro-2026.12-2-i386-Release.iso) | 507,510,784 bytes | `ccb33a88b2a7801a3f55f8c67e266f13cb3c366ae0706a2f8a3aebbdfca80cc2` |
+| [reactos-nitro-2026.12-2-amd64-wow64-Release.iso](https://repo.nitroos.org/releases/nitro-2026.12-2/reactos-nitro-2026.12-2-amd64-wow64-Release.iso) | 844,103,680 bytes | `0256bd5c7dcc4eea639fbcea1d37e4fb9f85beea290ad21d92be2b8b45907144` |
+| [reactos-nitro-2026.12-2-i386-Release.iso](https://repo.nitroos.org/releases/nitro-2026.12-2/reactos-nitro-2026.12-2-i386-Release.iso) | 507,510,784 bytes | `d5296a8799942ab7b5bfbce60483631f74ef117f1f69bc5c9e6f135af6187e9e` |
 | [SHA256SUMS](https://repo.nitroos.org/releases/nitro-2026.12-2/SHA256SUMS) | | |
 
 Ready-made virtual disk images of the 64-bit system. Check them against [SHA256SUMS](https://repo.nitroos.org/releases/nitro-2026.12-2/images/SHA256SUMS).
@@ -177,7 +177,7 @@ Ready-made virtual disk images of the 64-bit system. Check them against [SHA256S
 |---|---|---|
 | [[HYPERVISOR-IMAGES-ROWS: the coordinator fills the rows for the qcow2 (BIOS and UEFI), VDI and OVA images in the form of the 2026.12-1 rows, from the manifest (not built yet)]] | | |
 
-The source code and a single patch against the ReactOS base are attached to the [GitHub release](https://github.com/nitroos-org/releases/releases/tag/nitro-2026.12-2) ([[SOURCE-AND-PATCH-FILE-NAMES: the coordinator sets the names of the source tarball and the cumulative patch once they are built]], `SHA256SUMS`). Older releases: [`repo.nitroos.org/releases/`](https://repo.nitroos.org/releases/).
+The source code and a single patch against the ReactOS base are attached to the [GitHub release](https://github.com/nitroos-org/releases/releases/tag/nitro-2026.12-2) (`reactos-nitro-2026.12-2-src.tar.gz`, `nitro-2026.12-2-over-9425bc51790.cumulative.patch`, `SHA256SUMS`). Older releases: [`repo.nitroos.org/releases/`](https://repo.nitroos.org/releases/).
 
 Choose the 64-bit ISO unless you need a 32-bit system; all screenshots on this page are from the 64-bit version.
 
