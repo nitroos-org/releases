@@ -34,7 +34,7 @@ Tagged `nitro-2026.12-2` (2026-12-18) at fork main [`b26e636e32c`](https://githu
 - **ReFS, read-only beta:** a read-only ReFS driver for volumes made by Windows 10 is available in Optional Features. It is based on the linux-refs project.
 - **Tools:** an ISO file can be mounted as a read-only virtual CD drive; Setup reads a subset of `autounattend.xml`; `cmd` `dir`, `copy`, `move`, `type`, `find` and `SET /P` follow Windows 10 more closely; `fsutil reparsepoint`, `certutil -hashfile`, `net stop` and `netstat -s` work.
 - **Fixes for what a 2026.12-1 user could meet:** the power button shuts the system down the normal way, 32-bit programs can play and record sound on the 64-bit system, the taskbar drops buttons of windows that no longer exist, a logon after a power loss finds its profile again, and several installers and programs start (see below).
-- **Browser demo:** the demo at https://demo.nitroos.org/ is rebuilt from this release at the tag and gives the guest a network through the visitor's own browser.
+- **Browser demo:** the demo at https://demo.nitroos.org/ gives the guest a network through the visitor's own browser. It will be rebuilt from this release.
 - **Upstream synchronisation:** one, up to ReactOS master `9425bc51790` (2026-12-05).
 
 ### Upgrade notes
