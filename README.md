@@ -144,7 +144,7 @@ How we measured: on 8 November 2026, on one host (AMD EPYC 9254, QEMU/KVM), with
 
 NitroOS in motion; all videos are on [nitroos.org](https://nitroos.org/#videos).
 
-<p align="center"><a href="https://www.youtube.com/watch?v=Bit0CyDtuDw"><img width="640" alt="Video: NitroOS 2026.11-2 feature tour" src="docs/img/video/Bit0CyDtuDw.jpg"></a><br><a href="https://www.youtube.com/watch?v=Bit0CyDtuDw"><b>▶ NitroOS 2026.11-2: feature tour</b></a></p>
+<p align="center"><a href="https://www.youtube.com/watch?v=D_huxkJx32c"><img width="640" alt="Video: NitroOS 2026.12-2: what is new" src="docs/img/video/D_huxkJx32c.jpg"></a><br><a href="https://www.youtube.com/watch?v=D_huxkJx32c"><b>▶ NitroOS 2026.12-2: what is new</b></a></p>
 
 ---
 
