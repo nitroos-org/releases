@@ -153,7 +153,7 @@ These are problems a 2026.12-1 user could meet.
 
 ## Bug fixes
 
-The 555 changes on the fork's first-parent history between `nitro-2026.12-1` and this release that are listed here, grouped by area. Each line links the commit on the fork. Fixes of security problems are published after the release. This section lists only what is new in 2026.12-2; everything from 2026.12-1 is included (see its section below).
+The 555 changes on the fork's first-parent history between `nitro-2026.12-1` and this release that are listed here, grouped by area. Each line links the commit on the fork. The 59 fixes of security problems were added as the last group after the release; they are not counted in the 555. This section lists only what is new in 2026.12-2; everything from 2026.12-1 is included (see its section below).
 
 <details><summary>Kernel: Ke/HAL/amd64 (8 fixes)</summary>
 
@@ -817,6 +817,70 @@ The 555 changes on the fork's first-parent history between `nitro-2026.12-1` and
 - Kmtest IoFileAttached (a driver opens a file object by pointer while attached to the system process) ([d91439ee6ac](https://github.com/nitroos-org/reactos/commit/d91439ee6ac9a37d5e3d63f89cba903dd955661e))
 - Test rows for the server name check of certificates whose alternative names hold no DNS name (test only, the three differing rows are marked as known) ([afc3da56451](https://github.com/nitroos-org/reactos/commit/afc3da5645183347e91a3bc67615a6595540a2a6))
 - Correct the address in the copyright line of the IoHardError test ([e31662901bf](https://github.com/nitroos-org/reactos/commit/e31662901bff7767bcad6c5c090e4cfed3d025c6))
+
+</details>
+
+<details><summary>Security (59 fixes, listed since the release)</summary>
+
+- Csrsrv: a wait block keeps a whole API message; csrsrv_apitest ConsoleWaits ([8683c9375cd](https://github.com/nitroos-org/reactos/commit/8683c9375cdb61a7a41e840c9d6841968a0b078c))
+- Csrsrv: the length of a request is checked before it is dispatched; csrsrv_apitest Requests ([27a1377a116](https://github.com/nitroos-org/reactos/commit/27a1377a1162f7a1ad58e8fc5e5fe8d422a7290c))
+- Consrv: a missing or empty alias string converts to an empty string; kernel32_apitest ConsoleAliases ([eebc66dd76a](https://github.com/nitroos-org/reactos/commit/eebc66dd76ad5912e21d8c80889bc1b8e7805e29))
+- Consrv: the size of a VDM buffer is checked at registration and a registration is released completely ([753bfe78c94](https://github.com/nitroos-org/reactos/commit/753bfe78c94e05ee476e5ac16f19a942209c7036))
+- Ntoskrnl: process lists are filtered for a caller below Medium integrity ([f6a371e26f0](https://github.com/nitroos-org/reactos/commit/f6a371e26f0fbbee4f1c48a794a1fe64383e8b3a))
+- Ntoskrnl: the system handle lists are refused by the integrity level of the effective token, one shared test with the module list ([0cd019b1ac4](https://github.com/nitroos-org/reactos/commit/0cd019b1ac45e554a991cd33ea8917e396954456))
+- Ntoskrnl: the loaded-module list is given to callers at medium integrity and above, judged by the effective token ([c9ee454cf55](https://github.com/nitroos-org/reactos/commit/c9ee454cf557f76e0390aa2aa7b01bd341d2633a))
+- Wlansvc: a client's handles end with its connection and are limited per user and in total ([82cbe95c196](https://github.com/nitroos-org/reactos/commit/82cbe95c196d4e710a7e8d74e4070d76b1f2a2b2))
+- Consrv: a window size message whose client area holds no character cell leaves the console view as it is ([9d4af23b539](https://github.com/nitroos-org/reactos/commit/9d4af23b539882aa0b5fe3c48fbefcf73806c6de))
+- Schedsvc: the folder and task enumerations answer a too long folder path with a status ([ce85a16f25c](https://github.com/nitroos-org/reactos/commit/ce85a16f25c24e2f164afd5e0361e12ce62a2530))
+- Win32k: a power-setting record sent from user mode is delivered as a copy with a bounded count of pending records ([ac60c5064ac](https://github.com/nitroos-org/reactos/commit/ac60c5064ac38e0aeb6b4b8a7fedd256e34ce988))
+- Win32k, wow64win: a hook on a thread of another process needs a DLL for all eleven thread types, as measured ([2320c5f71e3](https://github.com/nitroos-org/reactos/commit/2320c5f71e351b6bde29ef16d158d78db5e3408a))
+- Samsrv: request checks for account names, logon hours, stored security descriptors and name lookups ([7875b073bc7](https://github.com/nitroos-org/reactos/commit/7875b073bc76e7b75d856a8699bbd8d2a1033edf))
+- Mm: the first touch of a resident guard page of a section view reports the guard status ([afd0feaaed2](https://github.com/nitroos-org/reactos/commit/afd0feaaed2c32b78e3a03058da40841702ea8e8))
+- Hdaudbus: the stream buffer setup checks the requested size, the entry count and the offset ([e5035a7a372](https://github.com/nitroos-org/reactos/commit/e5035a7a372950ccdeaa9aa31c4a033455b367ba))
+- Mm: page-out of a protected section page; protection modifiers on section views as measured ([962727bf104](https://github.com/nitroos-org/reactos/commit/962727bf1048566795f86684c8635917d2db6256))
+- Mm: section view protection changes keep the region list whole ([3be3581216c](https://github.com/nitroos-org/reactos/commit/3be3581216c6906b568fc2cf32487248a6064042))
+- Hdaudbus: the stream buffer setup checks the length of the page list it was given ([8139f2c0d9b](https://github.com/nitroos-org/reactos/commit/8139f2c0d9b3ef8ddda01b75249fe575e4acb4b2))
+- Win32k: the WM_DEVICECHANGE record header is read once when it is captured ([8b41dca85b0](https://github.com/nitroos-org/reactos/commit/8b41dca85b0c9048c4c872793bbdd7cdb7a0bc8c))
+- Consrv: the console view rectangle and the startup sizes are kept inside their bounds ([e8f63da57d9](https://github.com/nitroos-org/reactos/commit/e8f63da57d9f8e72485487f779d397b7387874e3))
+- Win32k, wow64win: a WH_CALLWNDPROCRET hook on a thread of another process needs a module other than the program ([b3bb05176ad](https://github.com/nitroos-org/reactos/commit/b3bb05176ad5da1cd15a738307cfb4be0877ef8d))
+- Wkssvc: the detailed read calls answer administrators and local callers ([4888a132d80](https://github.com/nitroos-org/reactos/commit/4888a132d80e20ce428b1cbff745c9d53228c5df))
+- Wkssvc: the detailed read calls check the caller ([0b65dbd87ee](https://github.com/nitroos-org/reactos/commit/0b65dbd87eed14bf21de5508f1f78c0549aeea4e))
+- Ex: the handle lists are for callers at medium integrity and above, as measured ([fb3e0b32dc0](https://github.com/nitroos-org/reactos/commit/fb3e0b32dc00f181ac52f5ab9d3cf5a95e16ef38))
+- Ex: handle lists report object handle tables only, class 64 with full-width values ([a9041889daa](https://github.com/nitroos-org/reactos/commit/a9041889daa4165d87a0de12be34f5696181f5b4))
+- Lsasrv: lookup requests take at most the documented counts, SIDs of a request must be valid ([02434d6ab4c](https://github.com/nitroos-org/reactos/commit/02434d6ab4c8eb9e96239bb48dbe2dbbe9981848))
+- Lsasrv: request checks for names, domain names and role information ([8f3d0f5b7ca](https://github.com/nitroos-org/reactos/commit/8f3d0f5b7ca313ffe781c110e7357df556e36ac4))
+- Samsrv: SamrSetInformationUser2 does not set UserSetPasswordInformation ([2b0198f8053](https://github.com/nitroos-org/reactos/commit/2b0198f8053ab6939dfbf41aaa07e64945a61fdb))
+- Ex, ob: the handle lists and the type query report the index of the object type ([b3266fa1c92](https://github.com/nitroos-org/reactos/commit/b3266fa1c9240d04cb534f1d6798d562b61a3c2b))
+- Rpcss: endpoint map entries belong to the user who registered them; rpcrt4: unregister removes its entries, a string binding without an endpoint is accepted in the A form ([18bb2e915f6](https://github.com/nitroos-org/reactos/commit/18bb2e915f664d2d8fe2902cac78512938ad7403))
+- Wkssvc: workstation settings change for administrators only; netapi32 NetWkstaSetInfo buffer form ([54582a2f832](https://github.com/nitroos-org/reactos/commit/54582a2f8321e80a685c89ea49543e4baa582c42))
+- Rpcss: running object table entries are kept per user ([5c8df2bf6d8](https://github.com/nitroos-org/reactos/commit/5c8df2bf6d89be4c014967fa4a8dba5d2845de15))
+- Eventlog: backup, clear and open-backup act as the caller ([235e0db8fe8](https://github.com/nitroos-org/reactos/commit/235e0db8fe8a50edf218638aafd68dbac3d79d66))
+- W32time: take the time only from the answer to our own request; bounded read of the server name ([e0d4c0f276a](https://github.com/nitroos-org/reactos/commit/e0d4c0f276a174d1d9b22c5dc75da9c3ec46ac8d))
+- Advapi32: ReportEvent refuses a string count without an array ([d5fb8501209](https://github.com/nitroos-org/reactos/commit/d5fb8501209d19e0faa63c5d8c86b1f8950aca5c))
+- Rpcrt4: a tower endpoint and address floor must hold its terminator ([1ed70eb405d](https://github.com/nitroos-org/reactos/commit/1ed70eb405d25053ab76473c8c4b03a42b1f2d46))
+- Mm: region walk of a section view: guard removal at the page address, range cut at the area end, list end tested first ([f266103a37c](https://github.com/nitroos-org/reactos/commit/f266103a37ca9fd8b9ad2d9b704f45f72c276e6e))
+- Rpcss: a class registration without an object is refused ([fc262e46514](https://github.com/nitroos-org/reactos/commit/fc262e465140f5a456bdb90faa9d170646507871))
+- Localspl: XcvData name commands read at most the input they were given ([367c7f0193d](https://github.com/nitroos-org/reactos/commit/367c7f0193df884a32f172441f063a9231728d5d))
+- Seclogon: the environment block must end inside its size ([3c7efb5ab53](https://github.com/nitroos-org/reactos/commit/3c7efb5ab53ad59528c98b5045969d91c64de658))
+- Eventlog: the names of open, register, backup and clear requests are checked before use ([7b2c1449aca](https://github.com/nitroos-org/reactos/commit/7b2c1449acaa8020896944f64e3cd5d11ef33d01))
+- Wkssvc: joining a workgroup needs an administrator and opens the policy with rights that are granted ([7680c6b5d7f](https://github.com/nitroos-org/reactos/commit/7680c6b5d7f21acfe3b2397cc63a0ee8455103dd))
+- Umpnpmgr: the device list filter, the ID list and the new device ID are checked for length ([6f691b2f6ad](https://github.com/nitroos-org/reactos/commit/6f691b2f6adb6f2c2a40235a8317ea96fc5e8711))
+- Crypt32, lsasrv: CryptProtectData keys are per user and kept by the local security authority ([d5d955e6dc1](https://github.com/nitroos-org/reactos/commit/d5d955e6dc18233bd7e51f060e5acf4fc8728dc5))
+- Eventlog: the strings and data of a reported event are checked before use ([9625815abe1](https://github.com/nitroos-org/reactos/commit/9625815abe11a720f6505b55f05b1eb600a3a078))
+- Lsasrv: a refused secret request leaves the request buffers alone ([385a6f88475](https://github.com/nitroos-org/reactos/commit/385a6f88475d005809f3d1f89991c8198e008695))
+- Win32k debug hook record handling and the ANSI window text length bound ([3cd32fe077e](https://github.com/nitroos-org/reactos/commit/3cd32fe077e04a2cdb2ff4159e7e84fed235b7eb))
+- Win32k: a hook thread holds at most the posted-message limit of waiting out-of-context win events, as measured ([346734616a0](https://github.com/nitroos-org/reactos/commit/346734616a03c08eec4971436b42900e2a8a57fb))
+- The deployment service keeps running once started, refuses a startup task line that does not fit, and gives the store descriptor to the store key only ([4fe138e55a1](https://github.com/nitroos-org/reactos/commit/4fe138e55a12bd9ace5aa622f56b36db08ac3fa9))
+- Combase, rpcrt4: CoInitializeSecurity keeps its access permission and applies it to callers from other processes, as measured on Windows 10 ([bf68bc5be6f](https://github.com/nitroos-org/reactos/commit/bf68bc5be6f346a8c22339b0a87819d326a36e40))
+- Wow64win, win32k: WM_NOTIFY, WM_DEVICECHANGE, WM_POWERBROADCAST and long window names for 32-bit programs; short WM_DEVICECHANGE records as measured ([214f97c76cf](https://github.com/nitroos-org/reactos/commit/214f97c76cf33c56c54f4737a52308ab614e8246))
+- Win32k passes its own copies of hook records along a hook chain and keeps the message buffer when the default procedure sets a window text ([185f22cde36](https://github.com/nitroos-org/reactos/commit/185f22cde3611107fbab4c4e97f1044a88b043fa))
+- Call-window-procedure hooks get message buffers over 16 KB, and a WM_COPYDATA record that points at its data ([990127ef935](https://github.com/nitroos-org/reactos/commit/990127ef935b8c999b76c7d24a93a9aee904023c))
+- Win32k copies the buffer of a message from user mode at the system call, checked and bounded, for every kind of call; sizes are worked out without overflow ([e4d5895f949](https://github.com/nitroos-org/reactos/commit/e4d5895f949c12b8d354027aa09d0bca8d89f4df))
+- The deployment service runs only on an endpoint it holds itself, the client checks who answers, logon-time calls run under the operation lock and end in bounded time; RPC pipe listener listens ([d70eb0769b0](https://github.com/nitroos-org/reactos/commit/d70eb0769b0d646d7e53fe92329a8afe858c8967))
+- The deployment service's endpoint does not let other users add a server instance ([c8a352a47b1](https://github.com/nitroos-org/reactos/commit/c8a352a47b126e003e0ed1150c8dc8fbc881d04a))
+- Global hooks are called in other programs of the same user, session and bitness; a hook of a lower-level or sandboxed program never runs in another program; a thread hook set by another process ([6d1203e4314](https://github.com/nitroos-org/reactos/commit/6d1203e4314a4eb91467124f0a9d504d8c8e768f))
+- A global hook without a module, or with the module of the program that sets it, is refused for the measured hook types ([7fe9a141626](https://github.com/nitroos-org/reactos/commit/7fe9a14162620f3c5ad61588106b2ef0470b787a))
+- A draw from a lower integrity level no longer copies the pixels of a transparent window above into the window surface ([d1ffce7ea91](https://github.com/nitroos-org/reactos/commit/d1ffce7ea91da3f396a7417760ddd9f90ad6fbd0))
 
 </details>
 
