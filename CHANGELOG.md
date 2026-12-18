@@ -107,7 +107,7 @@ Everything from the previous releases, plus the following in this release. Each 
 
 #### ReFS, read-only beta
 
-- A read-only ReFS driver is available as a beta in Optional Features. It reads directories and files of ReFS 3.4 volumes made by Windows 10, with access taken from the security descriptors on the disk. It is read-only, has no named streams and no log replay, and it is not installed by default. It is based on linux-refs. [[REFS-CREDIT: the owner's wording; proposal in the report]]
+- A read-only ReFS driver is available as a beta in Optional Features. It reads directories and files of ReFS 3.4 volumes made by Windows 10, with access taken from the security descriptors on the disk. It is read-only, has no named streams and no log replay, and it is not installed by default. It is based on [linux-refs](https://github.com/nvaert1986/linux-refs).
 - `refsutil` lists a ReFS volume and counts folders it could not read because access was denied.
 
 #### Tools
