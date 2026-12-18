@@ -11,7 +11,7 @@ Tagged `nitro-2026.12-2` (2026-12-18) at fork main [`b26e636e32c`](https://githu
 | Release tag | `nitro-2026.12-2` → [`b26e636e32c`](https://github.com/nitroos-org/reactos/commit/b26e636e32cfbc8fa83302ebffb480647e741409) |
 | ReactOS base | upstream [`9425bc51790`](https://github.com/reactos/reactos/commit/9425bc517909906e8299c99653e2558c618a48bd) "[SNDVOL32] Add an horizontal scrollbar in low-res situations (#9313)" (2026-12-05; one synchronisation since 2026.12-1, 25 upstream commits since `a3772c9df2a`) |
 | Patch | one cumulative patch over `9425bc51790` (`git diff --binary`, 181 binary files; `git apply --binary`); the applied tree `9e783fe86c82` is byte-identical to the tag |
-| Artifacts | amd64-wow64 ISO, i386 ISO and virtual disk images on repo.nitroos.org; source tarball, cumulative patch, SHA256SUMS |
+| Artifacts | amd64-wow64 ISO, i386 ISO and virtual disk images (qcow2 for BIOS and UEFI, VHDX, VDI, OVA) on repo.nitroos.org; source tarball, cumulative patch, SHA256SUMS |
 
 | Artifact | Size | sha256 |
 |---|---|---|
@@ -19,7 +19,11 @@ Tagged `nitro-2026.12-2` (2026-12-18) at fork main [`b26e636e32c`](https://githu
 | reactos-nitro-2026.12-2-i386-Release.iso | 507510784 | `d5296a8799942ab7b5bfbce60483631f74ef117f1f69bc5c9e6f135af6187e9e` |
 | reactos-nitro-2026.12-2-src.tar.gz | 153586280 | `1fdf46610822fa01ee5108387dcb45070ba326aaa95a0de033d45d55b7df392a` |
 | nitro-2026.12-2-over-9425bc51790.cumulative.patch | 189095375 | `cc0266c96d9e4ba77586d3b78dd87d2a5004a1f1d8c6f59d108347b7e7340e2e` |
-| [[HYPERVISOR-IMAGES-ROWS: the rows for the qcow2 (BIOS and UEFI), VDI and OVA images in the form of the 2026.12-1 rows, links https://repo.nitroos.org/releases/nitro-2026.12-2/images/<file>, from the manifest (not built yet)]] | | |
+| [nitroos-2026.12-2-amd64-bios.qcow2](https://repo.nitroos.org/releases/nitro-2026.12-2/images/nitroos-2026.12-2-amd64-bios.qcow2) (QEMU/KVM and Proxmox VE, BIOS (SeaBIOS)) | 371720192 | `9a9f07191504bfad8568de75b15236d522bf38d09e5247014309172b3d2dd81f` |
+| [nitroos-2026.12-2-amd64-uefi.qcow2](https://repo.nitroos.org/releases/nitro-2026.12-2/images/nitroos-2026.12-2-amd64-uefi.qcow2) (QEMU/KVM and Proxmox VE, UEFI (OVMF; on Proxmox create the EFI disk without pre-enrolled keys)) | 371851264 | `2bc00793fb60f5861d020aa653542060609f74b8caa841634f848a21c3c1542c` |
+| [nitroos-2026.12-2-amd64-bios.vhdx](https://repo.nitroos.org/releases/nitro-2026.12-2/images/nitroos-2026.12-2-amd64-bios.vhdx) (Hyper-V generation 1 (IDE disk; add a Legacy Network Adapter)) | 947912704 | `24758a495c2c0e83c291fc6e2f8ee93af169fc1cc1408bfd798bf20e55b54c3d` |
+| [nitroos-2026.12-2-amd64-bios.vdi](https://repo.nitroos.org/releases/nitro-2026.12-2/images/nitroos-2026.12-2-amd64-bios.vdi) (VirtualBox disk (Windows 10 64-bit type, PIIX3 chipset, SATA, EFI off)) | 880820736 | `8cd014c0e2f824b9da5991e403cfdaa761afaa18ee9a31e1f1160cbad73a341d` |
+| [nitroos-2026.12-2-amd64-bios.ova](https://repo.nitroos.org/releases/nitro-2026.12-2/images/nitroos-2026.12-2-amd64-bios.ova) (VirtualBox appliance (File > Import Appliance with the defaults)) | 362024960 | `a5c4b04f13794832dfdd24ea91960635d9b29f88b8f8370ee6c704fc42ed7b43` |
 
 ### Highlights
 555 changes listed (see Bug fixes). The main tracks:
@@ -32,6 +36,7 @@ Tagged `nitro-2026.12-2` (2026-12-18) at fork main [`b26e636e32c`](https://githu
 - **Console:** the console re-wraps its text when the buffer width changes and follows its window when it is resized or maximized; seven behaviours match Windows 10; reads and writes of 64 KB and more work; WinEvent hooks (screen readers, automation tools) get the console events; a console driver is part of the system.
 - **UEFI:** the loader carries an SBAT section so a Secure Boot shim can start it, an NVMe system disk on EFI firmware starts, a PCI display adapter without a driver uses the firmware framebuffer, and an unattended Setup ends as a failed install when the firmware cannot start from the chosen disk.
 - **ReFS, read-only beta:** a read-only ReFS driver for volumes made by Windows 10 is available in Optional Features. It is based on the linux-refs project.
+- **Hyper-V image:** a ready-made VHDX for Hyper-V generation 1 joins the qcow2, VDI and OVA images.
 - **Tools:** an ISO file can be mounted as a read-only virtual CD drive; Setup reads a subset of `autounattend.xml`; `cmd` `dir`, `copy`, `move`, `type`, `find` and `SET /P` follow Windows 10 more closely; `fsutil reparsepoint`, `certutil -hashfile`, `net stop` and `netstat -s` work.
 - **Fixes for what a 2026.12-1 user could meet:** the power button shuts the system down the normal way, 32-bit programs can play and record sound on the 64-bit system, the taskbar drops buttons of windows that no longer exist, a logon after a power loss finds its profile again, and several installers and programs start (see below).
 - **Browser demo:** the demo at https://demo.nitroos.org/ gives the guest a network through the visitor's own browser. It will be rebuilt from this release.

@@ -175,7 +175,11 @@ Ready-made virtual disk images of the 64-bit system. Check them against [SHA256S
 
 | Image | Size | SHA-256 |
 |---|---|---|
-| [[HYPERVISOR-IMAGES-ROWS: the coordinator fills the rows for the qcow2 (BIOS and UEFI), VDI and OVA images in the form of the 2026.12-1 rows, from the manifest (not built yet)]] | | |
+| [nitroos-2026.12-2-amd64-bios.qcow2](https://repo.nitroos.org/releases/nitro-2026.12-2/images/nitroos-2026.12-2-amd64-bios.qcow2): QEMU/KVM and Proxmox VE, BIOS (SeaBIOS) | 371,720,192 bytes | `9a9f07191504bfad8568de75b15236d522bf38d09e5247014309172b3d2dd81f` |
+| [nitroos-2026.12-2-amd64-uefi.qcow2](https://repo.nitroos.org/releases/nitro-2026.12-2/images/nitroos-2026.12-2-amd64-uefi.qcow2): QEMU/KVM and Proxmox VE, UEFI (OVMF; on Proxmox create the EFI disk without pre-enrolled keys) | 371,851,264 bytes | `2bc00793fb60f5861d020aa653542060609f74b8caa841634f848a21c3c1542c` |
+| [nitroos-2026.12-2-amd64-bios.vhdx](https://repo.nitroos.org/releases/nitro-2026.12-2/images/nitroos-2026.12-2-amd64-bios.vhdx): Hyper-V generation 1 (IDE disk; add a Legacy Network Adapter) | 947,912,704 bytes | `24758a495c2c0e83c291fc6e2f8ee93af169fc1cc1408bfd798bf20e55b54c3d` |
+| [nitroos-2026.12-2-amd64-bios.vdi](https://repo.nitroos.org/releases/nitro-2026.12-2/images/nitroos-2026.12-2-amd64-bios.vdi): VirtualBox disk (Windows 10 64-bit type, PIIX3 chipset, SATA, EFI off) | 880,820,736 bytes | `8cd014c0e2f824b9da5991e403cfdaa761afaa18ee9a31e1f1160cbad73a341d` |
+| [nitroos-2026.12-2-amd64-bios.ova](https://repo.nitroos.org/releases/nitro-2026.12-2/images/nitroos-2026.12-2-amd64-bios.ova): VirtualBox appliance (File > Import Appliance with the defaults) | 362,024,960 bytes | `a5c4b04f13794832dfdd24ea91960635d9b29f88b8f8370ee6c704fc42ed7b43` |
 
 The source code and a single patch against the ReactOS base are attached to the [GitHub release](https://github.com/nitroos-org/releases/releases/tag/nitro-2026.12-2) (`reactos-nitro-2026.12-2-src.tar.gz`, `nitro-2026.12-2-over-9425bc51790.cumulative.patch`, `SHA256SUMS`). Older releases: [`repo.nitroos.org/releases/`](https://repo.nitroos.org/releases/).
 
